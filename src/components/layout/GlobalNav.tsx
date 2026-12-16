@@ -76,7 +76,7 @@ export function GlobalNav() {
           : 'bg-brand-800'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6 xl:h-[72px] xl:px-8">
+      <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6 xl:h-[72px]">
         <Link
           href="/"
           aria-label="Thrive Vineyard Church home"

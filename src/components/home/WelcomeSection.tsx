@@ -14,9 +14,9 @@ export function WelcomeSection() {
     <Band tone="white" prose={false}>
       <FeatureSplit photo="churchConversation" aspect="aspect-[4/3]" className="max-w-5xl mx-auto">
         <p className="eyebrow text-accent-600">Come as you are</p>
-        <h2>We can&rsquo;t wait to meet you</h2>
+        <h2>Ready to Connect?</h2>
         {/* Source: about.md "Get in Touch" */}
-        <p>Join us for our worship service, Sundays at 9:30am. Or feel free to reach out and let&rsquo;s connect. We can&rsquo;t wait to meet you!</p>
+        <p>Join us for our worship service, Sundays at 9:30am. Or feel free to reach out and let&rsquo;s connect.</p>
         {/* Source: plan-a-visit.md step 5 */}
         <p>
           Being new isn&rsquo;t easy. At every entrance you&rsquo;ll find volunteers ready to help you find your way

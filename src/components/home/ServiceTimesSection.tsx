@@ -13,7 +13,7 @@ import { ArrowRightIcon, ClockIcon, PinIcon } from '@/components/content/icons'
 export function ServiceTimesSection() {
   return (
     <Band tone="light" prose={false}>
-      <SectionIntro eyebrow="Sundays at Thrive" title="Join us Sunday" />
+      <SectionIntro eyebrow="Sunday Services" title="Join us Sunday" />
 
       <div className="reveal-stagger mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
         {SERVICE_TIMES.map((service) => (

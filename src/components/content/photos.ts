@@ -72,6 +72,12 @@ export const PHOTOS = {
     width: 1067,
     height: 1600,
   },
+  churchConversation: {
+    src: '/images/church/lasalle-41.webp',
+    alt: 'Three people talking beside the sanctuary seats.',
+    width: 1600,
+    height: 1067,
+  },
   water: {
     src: '/images/church/wordpress-water.webp',
     alt: 'Sunlit water rippling over rocks in a stream.',

@@ -36,7 +36,7 @@ export function Footer() {
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-40 -right-24 -z-10 h-[28rem] w-[28rem] opacity-[0.04]"
       />
-      <div className="mx-auto max-w-content px-4 pb-10 pt-16 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-content px-4 pb-10 pt-16 sm:px-6">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>

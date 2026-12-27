@@ -66,6 +66,7 @@ Cheap during work, mandatory at the boundaries. Full policy: `devops-automation.
 - **Before every push that opens or updates a PR:** `scripts/agents/gate.sh` → `GATE: PASS`. Never push a failing build. Report warnings separately from failures.
 - During work: `scripts/agents/gate.sh --quick` only when it answers a real question.
 - Not allowed: full builds after every edit, re-reading files after edits "to double-check", or idle dev servers.
+- **Evidence order:** When gathering evidence, use the cheapest path first (database query, MCP or API, or ask the owner). Use computer or browser control only after those fail, and only with explicit permission unless it was already given for that task.
 
 ## 6. Git hygiene
 

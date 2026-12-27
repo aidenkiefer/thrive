@@ -27,7 +27,7 @@
 ## Carry-over
 
 - DNS cutover stays with the owner. This merge did not change DNS.
-- #117 and #105 were open and were not merged.
+- #117 was already merged and #105 is still an open draft.
 
 ## Next session (for the PM)
 

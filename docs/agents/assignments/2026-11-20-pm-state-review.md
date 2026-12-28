@@ -1,12 +1,16 @@
-# PM review — 2026-11-20
+# PM review — 2026-11-20 (historical)
 
-This checkpoint reconciles origin/main at 2a022dd with GitHub issues, open PRs and private Project 3. It proposes next work for owner review; no new builder assignment is launched.
+This is a historical checkpoint for November 20, 2026. It reconciles `origin/main` at `2a022dd` with GitHub issues, open PRs and private Project 3 as they stood that day. It is not current status. Current status lives in [`docs/plans/PROGRESS.md`](../../plans/PROGRESS.md) and later records. Do not use this file as the current next-work list. No new builder assignment is launched from this record.
+
+Later owner decisions and application work landed after this checkpoint and are not restated here.
 
 ## Deployment and verification
 
 GitHub deployment 7952342027 reports success for Production at 2a022dd (2026-11-20 20:57 UTC). [Deployment](https://thrive-vineyard-8gtt5f6lf-aiden-kiefers-projects.vercel.app). This confirms Vercel deployment, not DNS cutover or end-to-end correctness of every feature. The church-domain launch remains owner-gated.
 
 ## Merged functionality
+
+The list below is the November 20 view of merged functionality at `2a022dd`.
 
 - Public home, About/team, Plan a Visit, Kids/Youth, Give, Get Connected, groups, outreach, ministries, campaign pages, sermons/series and events with month filtering, grid/list and iCalendar.
 - Audited visitor copy, church photos and Flames artwork/page (#125–127), church mark and both pastors (#139). Remaining curated and database WordPress media must be audited before retirement.
@@ -20,16 +24,22 @@ GitHub deployment 7952342027 reports success for Production at 2a022dd (2026-11-
 
 The November 19 import was applied and verified in the change ledger (#101/#108). The regenerated supabase/ops/2026-11-20-seed.sql is committed but NOT applied. These are different artifacts; do not rerun a seed solely to reconcile documentation.
 
-## Open PRs
+## Open PRs (November 20 view)
 
-| PR | State | Remaining work |
+This table is the November 20 view. It is not the current open-PR list.
+
+| PR | State on Nov 20 | Remaining work on Nov 20 |
 |---|---|---|
 | [#117](https://github.com/aidenkiefer/thrive/pull/117) browser smoke | Draft, fix-first | Rebase; fix stale 404 heading, wait for hydration, correct evidence; investigate React #418 on Plan a Visit/Kids; two passing runs. Existing 28/31 result is historical, not a current-main result. |
 | [#105](https://github.com/aidenkiefer/thrive/pull/105) sender DNS runbook | Draft | Root DNS/Resend verification is recorded; SMTP setup is owner-reported. Auth-template/forms-key/delivery follow-ups and independent review remain. Title saying setup pending needs more precise wording. |
 
-There is no other completed application PR awaiting merge. Merged code with pending operational verification stays on its issue rather than being described as an unmerged stack.
+#117 later merged on November 25, 2026 as `435e506`.
 
-## Recommended order for the owner's next decision
+On November 20 there was no other completed application PR awaiting merge. Merged code with pending operational verification stayed on its issue rather than being described as an unmerged stack. Later application PRs merged after this checkpoint.
+
+## Recommended order for the owner's next decision (November 20 view)
+
+This list is the November 20 view. It is not the current next-work order.
 
 1. Finish production email configuration and verify feedback/prayer delivery; complete staff denial/revocation and concurrent limiter checks (#35/#31/#41/#54). Do not expose real personal submissions in logs.
 2. Correct/rebase #117 and resolve hydration findings, then run two browser suites. After that enable e2e CI (#66).
@@ -40,4 +50,4 @@ There is no other completed application PR awaiting merge. Merged code with pend
 
 ## Reconciliation
 
-Closed stale completed issues #40, #44, #51, #63, #99 and #101 with merge/ledger evidence. Kept partially complete operational and umbrella tickets open. Updated Project delivery/status and next actions for completed historical cards and current carry-over. Preserved #105/#117 drafts. The roadmap now points here for this checkpoint; PROGRESS.md remains QA-owned.
+Closed stale completed issues #40, #44, #51, #63, #99 and #101 with merge/ledger evidence. Kept partially complete operational and umbrella tickets open. Updated Project delivery/status and next actions for completed historical cards and then-current carry-over. Preserved #105/#117 drafts as of November 20. The roadmap now points here for this historical checkpoint; PROGRESS.md remains QA-owned.

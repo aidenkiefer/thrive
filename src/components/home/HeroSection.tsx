@@ -5,8 +5,8 @@ import { SITE } from '@/components/content/site-info'
 
 /**
  * Homepage hero.
- * Source: eyebrow/title/lead are the existing homepage hero copy; tagline from
- * src/components/content/site-info.ts (SITE.tagline). Photo: PHOTOS.worship (audited).
+ * Lead from the FigJam website review; tagline from SITE.tagline.
+ * Photo: PHOTOS.worship (audited).
  */
 export function HeroSection() {
   return (
@@ -15,7 +15,7 @@ export function HeroSection() {
       photo="worship"
       eyebrow="Welcome to Thrive Vineyard"
       title={SITE.tagline}
-      lead="A Vineyard church in Palatine, IL. Come as you are — explore faith, find community, and grow together."
+      lead="We believe God still speaks, heals, restores, and changes lives. Come experience His presence, grow in faith, and find a church where individuals and families can thrive."
       actions={
         <>
           <Button href="/plan-a-visit" variant="accent" className="min-h-11 px-6">

@@ -7,8 +7,7 @@ import { Button } from '@/components/ui'
  * "What to expect" teaser: the audited five steps, compact.
  * Source: docs/audit/2026-11/pages/plan-a-visit.md ("5 Steps if you're new to Thrive").
  * Step 1 service names/times come from SERVICE_TIMES (pause state is never hardcoded).
- * Kids ministry flow: owner correction, 2026-11-22. Other visitor details follow the audit.
- * Not carried forward: any age bands, ID/pickup, parking or visitor-URL claims.
+ * Kids ministry flow follows the parent feedback in the FigJam website review.
  */
 export function WhatToExpectSection() {
   const steps: { title: string; body: React.ReactNode }[] = [
@@ -30,17 +29,15 @@ export function WhatToExpectSection() {
     { title: 'Map it', body: <p>Find directions to Thrive Vineyard on the map below.</p> },
     {
       title: 'Worship together',
-      // Source: owner correction, 2026-11-22.
       body: (
         <p>
-          Kids join everyone in the sanctuary for worship.
+          Elementary students start in the main room and worship with their families.
         </p>
       ),
     },
     {
       title: 'Kids ministry & sermon',
-      // Source: owner correction, 2026-11-22.
-      body: <p>After worship, the pastors give everyone about five minutes to say hello and for parents to bring their kids downstairs for kids ministry, before the sermon.</p>,
+      body: <p>After the last song, there’s a three-minute break to walk your child to their classroom and check them in. Then we come back together for offering and announcements.</p>,
     },
     {
       title: 'Say, \u201cI\u2019m new!\u201d',

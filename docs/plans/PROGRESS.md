@@ -2,6 +2,16 @@
 
 Tracks milestones, sprints, and completed work across the project lifespan.
 
+## 2026-11-25 media inventory QA addendum
+
+PR #164 added a read-only 25-column WordPress media audit, reproducible 111-upload checklist and dashboard Storage runbook. Independent QA corrected the code scanner and merged the PR as edfaf88. The full gate passed on rebased head and merged main (675 tests). No Storage or database write was performed. Issues #49 and #59 remain open for owner setup, media migration and cutover checks. The 41 sermon MP3 destination is undecided. See [the QA report](../agents/qa/2026-11-25-pr164-media-inventory.md).
+
+---
+
+## 2026-11-24 media QA addendum
+
+PR #161 re-hosted the 14 remaining PHOTOS WordPress images as optimized committed WebP assets and merged as 8bb36c9. Independent QA verified all source matches and the full gate on rebased PR head and merged main (620 tests). Issue #59 remains open for database-held media inventory and migration (#49), removal of the WordPress remote pattern after migration, and release browser and CLS checks. See [the QA report](../agents/qa/2026-11-24-pr161-photo-rehost.md).
+
 ---
 
 ## Current status (2026-11-20)
@@ -45,7 +55,7 @@ Shared abuse limiter = Postgres. Announcements: newest featured wins, no priorit
 | Supabase for pre-launch use (decided 2026-11-19: the production project, no separate Preview project), env vars, staff sign-in email, form email, staff enrollment | Decided; owner provisioning (open: project state, sender address, Resend keys, Auth settings, account levels; see [owner-decisions.md](owner-decisions.md)) | Owner (#54); verification Ops (#41) |
 | Ministry content, destinations, form URLs | Open decisions | Owner (#55) |
 | Domain, DNS, cutover, rollback, social URLs, Ads in container | Open decisions | Owner (#57); runbook Ops (#69) |
-| Photos still hot-link `thrivevineyard.com/wp-content/uploads` (P0) | Not re-hosted | Owner supplies or approves files; Experience (#59), Data (#49), guard Ops (#73) |
+| WordPress media cutover (P0) | The 14 PHOTOS entries are local after #161; #164 inventories 111 seed-held uploads and reports 115 live references, with no migration yet | Data (#49), Ops remote pattern and guard (#73), release QA; keep #59 open |
 | Logo, favicon | Needed from owner | Owner; Experience (#56) |
 | 301 redirect manifest and `/prayer`, `/expresso`, `/volunteering` rules | Decided rules are on `main` (#138). Remaining manifest rows stay pending (#55). | Ops (#62, #63) |
 | End-to-end smoke tests, accessibility and performance passes | Not built | Ops (#64), Experience (#61, #67) |
@@ -124,7 +134,8 @@ Shared abuse limiter = Postgres. Announcements: newest featured wins, no priorit
 | **v0.8.6** | Dependency triage and system actors (#132, #133) | 2026-11-20 | Ops, Data | Lockfile audit reports no vulnerabilities. Dependabot stays a written proposal. System actors and the INSERT guard are on `main`; the live migration `system_actors` was applied first. |
 | **v0.8.7** | Seed publishing, reserved slugs, redirects, church mark (#137, #136, #138, #134) | 2026-11-20 | Data, Experience, Ops | Seed SQL publishes as the seed actor; the new SQL file is not applied live. Public landing pages use the shared reserved-slug list. Decided redirects are active. Nav mark and both pastors are on the home and About pages. |
 | **v0.8.8** | Prayer form and seed publish skip (#141, #140) | 2026-11-20 | Data, Ops | Prayer requests use their own inbox env key. `seed-current` skips rows with publication history. `/prayer` redirects to `/get-connected#prayer`. |
-| **v0.8.9** | Google Forms C1 contract (#157) | 2026-11-24 | Data | Independent QA merged offline templates, manifest validation and planner at 7c8f0ee after a full gate. Stacked operator CLI #159 remains FIX-FIRST; no live Google setup occurred. |
+| **v0.8.9** | Phone and accessibility pass (#160, #162; #47, #61) | 2026-11-24 | Experience | #160 (`aa7e093`) moves the desktop nav to `xl` (1280px), so 1024–1279px uses the drawer; tablet is out of MVP scope. #162 (`401e3d7`; main CI and Vercel production green) changes accent text on dark surfaces to `accent-300` for contrast, makes the footer directions link a 44px target, and puts FeedbackForm focus back after submit. Gate PASS on #162 rebased onto `8bb36c9`. Playwright and axe at 360/390/1280 on 7 routes: no overflow, 0 serious issues at rest. QA report: [`docs/agents/qa/2026-11-24-experience-phone-a11y.md`](../agents/qa/2026-11-24-experience-phone-a11y.md). Populated-state axe recheck still open under #61. |
+| **v0.8.10** | FigJam website feedback (#175) | 2026-12-16 | Experience | Squash `bf4d20c` (reviewed head `4dcd75a`). Desktop public type is 106.25% from 1024px, gutters stay `sm:px-6`, welcome heading is “Ready to Connect?”, and the kids flow uses the three-minute break plus Molly’s room copy. Gate PASS on that tree (Node 20, 707 tests). Vercel production succeeded. DNS was not changed. QA: [`docs/agents/qa/2026-12-16-experience-figjam.md`](../agents/qa/2026-12-16-experience-figjam.md). |
 
 ---
 

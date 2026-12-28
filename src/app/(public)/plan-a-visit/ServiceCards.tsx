@@ -37,12 +37,12 @@ export function ServiceCards() {
   )
 }
 
-/** Audited service details with the owner-corrected kids ministry flow (2026-11-22). */
+/** Audited service lengths and locations. */
 const AUDITED_DETAILS: Record<string, (time: string) => string> = {
   'Express(o)': (time) =>
     `Our Express(o) service starts at ${time} and lasts around 45 minutes and is located in the cafe downstairs.`,
   'Family Worship': (time) =>
-    `Our family worship service starts at ${time} and lasts 80–90 minutes. Kids join everyone in the sanctuary for worship. After worship, the pastors give everyone about five minutes to say hello and for parents to bring their kids downstairs for kids ministry, before the sermon.`,
+    `Our family worship service starts at ${time} and lasts 80–90 minutes.`,
 }
 
 export function ServiceDetails() {

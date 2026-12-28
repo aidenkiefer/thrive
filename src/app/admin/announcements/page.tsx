@@ -6,8 +6,10 @@ import { revalidateEntity } from '@/lib/revalidate'
 import {
   announcementPublishProblems, assertPublishable, httpsUrl, parseInstant, requireText, siteOrHttpsUrl,
 } from '@/lib/admin-validation'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { AdminForm } from '../_components/admin-form'
 import { FormFeedback, feedbackTargets, formResetToken } from '../_components/form-feedback'
+import { PreviewLink } from '../_components/preview-link'
 
 async function saveAnnouncement(formData: FormData) {
   'use server'
@@ -33,7 +35,7 @@ async function saveAnnouncement(formData: FormData) {
     }
     if (publish) assertPublishable('announcement', announcementPublishProblems(row, new Date()))
     try {
-      await saveWithPublication(db, {
+      return await saveWithPublication(db, {
         table: 'announcements', entityType: 'announcement', label: 'announcement',
         id: id || null, row, publish, actorId,
       })
@@ -54,14 +56,14 @@ function AnnouncementForm({ item, feedback }: { item?: Announcement; feedback?: 
   const formKey = item?.id || 'new'
   return (
     <AdminForm resetToken={formResetToken(feedback, formKey)} id={`form-${formKey}`} action={saveAnnouncement} className="space-y-3 rounded border bg-white p-5">
-      <FormFeedback feedback={feedback} formKey={formKey} />
+      <FormFeedback feedback={feedback} formKey={formKey} previewHref={!item && feedback?.created ? `/admin/preview/announcement/${feedback.created}` : undefined} />
       {item && <input type="hidden" name="id" value={item.id} />}
       <label className="block text-sm">Title<input name="title" defaultValue={item?.title} required className="mt-1 block w-full rounded border p-2" /></label>
       <label className="block text-sm">Body<textarea name="body" defaultValue={item?.body || ''} rows={4} className="mt-1 block w-full rounded border p-2" /></label>
       <label className="block text-sm">Button text<input name="cta_text" defaultValue={item?.cta_text || ''} className="mt-1 block w-full rounded border p-2" /></label>
       <label className="block text-sm">Button URL<input name="cta_url" defaultValue={item?.cta_url || ''} className="mt-1 block w-full rounded border p-2" /></label>
       <label className="block text-sm">Image URL<input name="featured_image_url" defaultValue={item?.featured_image_url || ''} className="mt-1 block w-full rounded border p-2" /></label>
-      <label className="block text-sm">Expires (ISO date and time with timezone, optional)<input name="expires_at" type="text" placeholder="2026-12-01T00:00:00-06:00" defaultValue={item?.expires_at || ''} className="mt-1 block w-full rounded border p-2" /></label>
+      <DatePicker name="expires_at" label="Expires (optional)" withTime defaultValue={item?.expires_at} />
       <label className="flex gap-2 text-sm"><input type="checkbox" name="is_homepage_feature" defaultChecked={item?.is_homepage_feature} />Feature on homepage</label>
       <label className="flex gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={Boolean(item?.published_at)} />Published</label>
       <button className="rounded bg-brand-800 px-4 py-2 text-white" type="submit">{item ? 'Save changes' : 'Create announcement'}</button>
@@ -81,7 +83,7 @@ export default async function AdminAnnouncementsPage({ searchParams }: { searchP
     <section className="space-y-4"><h2 className="text-lg font-semibold">Existing announcements</h2>
       {items.length === 0 && <p>No announcements yet.</p>}
       {items.map(item => <details key={item.id} open={feedbackTargets(feedback, item.id)} className="rounded border bg-gray-50 p-4">
-        <summary className="cursor-pointer font-medium">{item.title} — {item.published_at ? 'Published' : 'Draft'}</summary>
+        <summary className="cursor-pointer font-medium">{item.title} — {item.published_at ? 'Published' : 'Draft'}{' '}<PreviewLink href={`/admin/preview/announcement/${item.id}`} name={item.title} /></summary>
         <div className="mt-4"><AnnouncementForm item={item} feedback={feedback} /></div>
       </details>)}
     </section>

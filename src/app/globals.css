@@ -8,6 +8,13 @@
     --font-fraunces: 'Fraunces', Georgia, serif;
   }
 
+  @media (min-width: 1024px) {
+    /* Public desktop rem sizes grow together while preserving browser font preferences. */
+    html:has(.public-site-main) {
+      font-size: 106.25%;
+    }
+  }
+
   body {
     @apply bg-neutral-100 text-neutral-950 font-sans leading-relaxed;
   }
@@ -18,6 +25,10 @@
 
   *:focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+
+  ::selection {
+    @apply bg-accent-200 text-brand-900;
   }
 
   .prose-content {
@@ -79,7 +90,7 @@
   }
 
   .prose-invert-content a:not([class]) {
-    @apply text-accent-400 decoration-accent-400/50 hover:text-white;
+    @apply text-accent-300 decoration-accent-300/50 hover:text-white;
   }
 
   /* Numbered steps (StepList / Step) */
@@ -94,7 +105,7 @@
 
   .step-item::before {
     content: '';
-    @apply absolute left-[21px] top-11 -bottom-8 w-px bg-brand-100;
+    @apply absolute left-[1.3125rem] top-11 -bottom-8 w-px bg-brand-100;
   }
 
   .step-item:last-child::before {
@@ -321,6 +332,62 @@
     }
   }
 
+
+  /* ------------------------------------------------------------------
+   * Page transitions
+   *
+   * PageTransition adds .page-enter to the new view after a route change:
+   * it fades in quickly from slightly enlarged, eases a hair past 100%, and settles,
+   * so switching between similar-looking views reads as a change of state.
+   * Fill mode is backwards only, so no scale remains after the animation
+   * (fixed and sticky children keep working).
+   * ------------------------------------------------------------------ */
+  @media (prefers-reduced-motion: no-preference) {
+    /* The fade finishes early so most of the zoom plays at full opacity and reads clearly. */
+    @keyframes page-zoom {
+      0% {
+        opacity: 0;
+        scale: 1.04;
+      }
+      30% {
+        opacity: 1;
+      }
+      75% {
+        scale: 0.997;
+      }
+      100% {
+        opacity: 1;
+        scale: 1;
+      }
+    }
+
+    .page-enter {
+      transform-origin: 50% min(35vh, 50%);
+      animation: page-zoom 340ms var(--ease-out) backwards;
+    }
+  }
+
+  /* Theme toggle: ThemeToggle animates a circular reveal instead of the default crossfade. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* Small caps label above section titles, with a short rose rule. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.16em];
+  }
+
+  .eyebrow::before {
+    content: '';
+    @apply h-px w-6 bg-current opacity-60;
+  }
+
+  .text-center .eyebrow,
+  .eyebrow.eyebrow-center {
+    @apply justify-center;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *,

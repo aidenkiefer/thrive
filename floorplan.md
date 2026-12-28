@@ -1,10 +1,10 @@
 # Thrive Vineyard Website Architecture & Migration Plan
 
-## MVP signup refinement — later 2026-11-22
+## MVP signup refinement — 2026-11-22
 
-Owner chose a **branded Thrive signup surface linking to Google's hosted form** for MVP. Use the official Forms REST API through an operator CLI to create/read/update/publish forms from reusable templates (#151); no authenticated Google API call per public page view. Responses/private review remain in Google. Custom Thrive input rendering and an Apps Script submission bridge are post-MVP (#148), not launch blockers. The branded surface is #149; #50 is the umbrella.
+Owner chose a **branded Thrive signup surface linking to Google's hosted form** for MVP. Use the official Forms REST API through an operator CLI to create/read/update/publish forms from reusable templates; no authenticated Google API call per public page view. Responses/private review remain in Google. Custom Thrive input rendering and an Apps Script submission bridge are post-MVP, not launch blockers.
 
-Free Browser/Computer setup is authorized for the later owner-assisted window. Defer account consent/provisioning until then; do not enable a paid plan, billable commitment or unknown-cost service. This does not replace artifact-specific live database or DNS approval. Build/QA templates, dry runs, mocked API adapters and branded handoff states before setup; mocks never establish real service success. Newest refinement supersedes earlier plain-link-only or custom-field aspirations.
+Account consent and provisioning still need owner action. Do not enable a paid plan, billable commitment or unknown-cost service. This does not replace artifact-specific live database or DNS approval. Fixture results and dry runs never establish real service success. This refinement supersedes earlier plain-link-only or custom-field aspirations.
 
 ## Current owner direction — 2026-11-22
 
@@ -12,7 +12,7 @@ Prefer managed services over custom runtime subsystems where they meet the need 
 
 For MVP, Google Forms/Sheets owns group/event signup collection and response review, with approved links from the site/admin and no Supabase response synchronization. Do not build the former proposed native form builder or response dashboard. Native feedback/prayer remain email-only, both received at info@thrivevineyard.com; no dedicated prayer mailbox is required. Keep committed assets and use dashboard-managed Supabase Storage for changing images; defer a custom uploader. Recovery direction: weekly encrypted GitHub Actions exports to private R2, newest ten, restore rehearsal and missed-backup detection. See [the dated record](docs/plans/specs/2026-11-22-managed-services-tradeoffs.md) and [owner decisions](docs/plans/owner-decisions.md).
 
-The accepted #144 visual system stays. Wednesday November 25 targets an approved/tested MVP ready; domain cutover needs a separate owner go. CMS preview/version restoration described historically below is deferred (#32/#33). This section supersedes conflicting historical examples or feature aspirations below.
+The accepted visual system stays. Domain cutover needs a separate owner go. Staff can preview announcement and event drafts in admin; previous-version restore remains deferred. This section supersedes conflicting historical examples or feature aspirations below.
 
 ## Vision
 
@@ -414,11 +414,11 @@ ChurchSuite → External Integration
 
 # MVP staff workflow and integrations
 
-- The protected admin portal provides staff accounts, a lightweight structured page editor, and editors for sermon details, events, groups, and announcements. Staff can edit and publish the MVP content; full draft/version preview and previous-version restore are deferred from MVP. Save who published each version and when. Public routes render the published version.
+- The protected admin portal provides staff accounts, a lightweight structured page editor, and editors for sermon details, events, groups, and announcements. Staff can edit and publish the MVP content, and can preview announcement and event drafts. Previous-version restore is deferred from MVP. Save who published each version and when. Public routes render the published version.
 - Staff use existing announcements for service changes and closures, including expiration when relevant.
 - Every form handled by the website emails one configured admin address (for example `info@thrivevineyard.com`). Each form can optionally list additional recipients. Email is the staff inbox for website form submissions.
 - Provide a built-in feedback form for visitors and signed-in staff to report bugs and suggest improvements. Use the same email routing.
-- Preserve search visibility through canonical URLs, redirects and sitemap. Use YouTube for sermon video, ChurchSuite for approved external signup and giving flows, and Basecamp for church coordination and approvals. GitHub Issues and Projects track development work.
+- Preserve search visibility through canonical URLs, redirects and sitemap. Use YouTube for sermon video, Google Forms for approved signup links, ChurchSuite for giving, and Basecamp for church coordination and approvals. GitHub Issues and Projects track development work.
 
 See the [MVP development architecture](docs/plans/specs/2026-11-18-mvp-development-architecture.md) for build contracts and the [release dependencies](docs/plans/specs/2026-11-18-mvp-preparation.md) for the services that gate release.
 

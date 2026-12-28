@@ -1,10 +1,10 @@
 # Thrive Vineyard Website
 
-## MVP signup refinement — later 2026-11-22
+## MVP signup refinement — 2026-11-22
 
-Owner chose a **branded Thrive signup surface linking to Google's hosted form** for MVP. Use the official Forms REST API through an operator CLI to create/read/update/publish forms from reusable templates (#151); no authenticated Google API call per public page view. Responses/private review remain in Google. Custom Thrive input rendering and an Apps Script submission bridge are post-MVP (#148), not launch blockers. The branded surface is #149; #50 is the umbrella.
+Owner chose a **branded Thrive signup surface linking to Google's hosted form** for MVP. Use the official Forms REST API through an operator CLI to create/read/update/publish forms from reusable templates; no authenticated Google API call per public page view. Responses/private review remain in Google. Custom Thrive input rendering and an Apps Script submission bridge are post-MVP, not launch blockers.
 
-Free Browser/Computer setup is authorized for the later owner-assisted window. Defer account consent/provisioning until then; do not enable a paid plan, billable commitment or unknown-cost service. This does not replace artifact-specific live database or DNS approval. Build/QA templates, dry runs, mocked API adapters and branded handoff states before setup; mocks never establish real service success. Newest refinement supersedes earlier plain-link-only or custom-field aspirations.
+Account consent and provisioning still need owner action. Do not enable a paid plan, billable commitment or unknown-cost service. This does not replace artifact-specific live database or DNS approval. Fixture results and dry runs never establish real service success. This refinement supersedes earlier plain-link-only or custom-field aspirations.
 
 Centralized ministry information platform for Thrive Vineyard church. Every event, group, sermon series, and announcement is **one canonical entity** shown everywhere, never duplicated across pages.
 
@@ -15,12 +15,12 @@ Centralized ministry information platform for Thrive Vineyard church. Every even
 - Prefer managed/hosted services that reduce our runtime, custom code and operational burden. Compare maintenance, reliability, permissions, portability and current quotas before implementing a subsystem.
 - Prefer suitable free allowances until payment is justified. This is not a hard $0 ceiling; present paid commitments and expected recurring charges to the owner before enabling them.
 - Target **more than 1,000 concurrent website visitors**, primarily a regional audience within roughly 60 miles. This is an unverified capacity requirement, not 1,000 simultaneous submissions, database connections or requests/second. Define journey/load assumptions and favor CDN/static/cache delivery.
-- Keep the existing stack and accepted #144 visual design. Major architecture/interface/design/product/cost changes still return to the owner.
+- Keep the existing stack and accepted visual redesign. Major architecture/interface/design/product/cost changes still return to the owner.
 - **Signup choice:** Google Forms/Sheets, with external response review and links from Thrive admin; no response synchronization, custom form builder or in-app response dashboard for MVP. Standard provider notifications are sufficient; custom detailed-email automation, bespoke export controls and automated retention are not required for MVP. Ordinary private sharing and deletion on request are retained; the fixed 12-month cleanup requirement is explicitly deferred.
 - **Media:** retain optimized committed site assets; use Supabase Storage for changing images, owner/dashboard-managed initially. Defer the custom staff uploader.
 - **Recovery:** approved direction is weekly GitHub Actions exports, encrypted before transfer to separate private R2 storage, keeping ten verified snapshots, restore rehearsal and failure/missed-backup alerts. Exact account setup and any paid commitment still need owner action/approval.
 - **Mail:** native staff-code sender info@thrivevineyard.com; website notification sender website@updates.thrivevineyard.com; default recipient info@thrivevineyard.com includes prayer. The prayer recipient env setting can point to that same inbox; no separate prayer mailbox is required.
-- Wednesday November 25 means tested/approved MVP readiness, not automatic DNS cutover. CMS preview/version restore remains deferred. Decision record and tradeoffs: docs/plans/specs/2026-11-22-managed-services-tradeoffs.md.
+- Domain cutover needs a separate owner go. Staff can preview announcement and event drafts in admin; previous-version restore remains deferred. Decision record and tradeoffs: docs/plans/specs/2026-11-22-managed-services-tradeoffs.md.
 
 ## Commands
 

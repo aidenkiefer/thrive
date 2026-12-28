@@ -1,6 +1,8 @@
-# Three platform launch prompts — 2026-11-22
+# Historical: three platform launch prompts — 2026-11-22
 
-Assignment: `docs/agents/assignments/2026-11-22-managed-signup-sprint.md` in PR #146 (`codex/pm-managed-services-decisions`). Read current planning-branch AGENTS.md too (`git show origin/codex/pm-managed-services-decisions:AGENTS.md`) until merged. Read the current branch copy; if not merged, `git fetch origin` then `git show origin/codex/pm-managed-services-decisions:docs/agents/assignments/2026-11-22-managed-signup-sprint.md`. Start app worktrees from current main, never the busy main checkout. Do not start another writer if that platform is already editing the assigned files.
+This file is a historical record of the November 22 planning pass. It is not current work. The planned merges already landed, including the date picker, dark mode, Google Forms CLI, branded signup handoff, and later smoke and media work. Do not start builders from these prompts. Current architecture decisions live in `docs/plans/owner-decisions.md` and `docs/plans/specs/2026-11-22-managed-services-tradeoffs.md`.
+
+Original assignment path: `docs/agents/assignments/2026-11-22-managed-signup-sprint.md`.
 
 ## Claude Code — Data / form tooling
 

@@ -1,14 +1,14 @@
 # Managed-service tradeoffs and owner decisions — 2026-11-22
 
-## Final MVP refinement (later 2026-11-22)
+## Final MVP refinement (2026-11-22)
 
-The owner requests API-based form management and intentional Thrive branding, then explicitly chose the simpler MVP: branded Thrive pages/sections hand off to the hosted Google responder form. A Forms API operator CLI and reusable local templates may create/read/update/publish launch forms. No custom field renderer, submit proxy, Apps Script bridge or response synchronization is required for MVP. Those future improvements are tracked in #148. Current delivery: #151 CLI, #149 branded surface, #50 umbrella.
+The owner requests API-based form management and intentional Thrive branding, then explicitly chose the simpler MVP: branded Thrive pages/sections hand off to the hosted Google responder form. A Forms API operator CLI and reusable local templates may create/read/update/publish launch forms. No custom field renderer, submit proxy, Apps Script bridge or response synchronization is required for MVP. Custom fields and an Apps Script bridge remain post-MVP.
 
 **Verified capability boundary:** Forms REST exposes form management, but responses only get/list. A fully custom input frontend cannot submit through a documented REST response-create method. Apps Script FormResponse.submit() is a possible future bridge; its programmatic submissions do not fire installable form-submit triggers, so notifications cannot be assumed. This is why the owner deferred that approach. Sources: [REST methods](https://developers.google.com/workspace/forms/api/reference/rest), [responses](https://developers.google.com/workspace/forms/api/reference/rest/v1/forms.responses), [Apps Script submit](https://developers.google.com/apps-script/reference/forms/form-response#submit()), [trigger restriction](https://developers.google.com/apps-script/guides/triggers/installable).
 
-**Cost/setup boundary:** current [Forms API usage guidance](https://developers.google.com/workspace/forms/api/limits) describes standard included use and account-specific quotas, with pricing/overage policy evolving. Check actual console limits before live execution; do not enable billing or quota increases to make the CLI work without owner approval. API management belongs to the operator, not each page visitor. Free Browser/Computer setup is authorized for later tonight; OAuth login/consent, credentials and live service validation wait for that window. Offline fixture development and dry-run plans can start now. Do not fabricate response/public signup URLs or claim live PASS from mocks.
+**Cost/setup boundary:** current [Forms API usage guidance](https://developers.google.com/workspace/forms/api/limits) describes standard included use and account-specific quotas, with pricing/overage policy evolving. Check actual console limits before live execution; do not enable billing or quota increases to make the CLI work without owner approval. API management belongs to the operator, not each page visitor. OAuth login/consent, credentials and live service validation still need owner action. Do not fabricate response/public signup URLs or claim live PASS from mocks.
 
-The approved simple data/media/recovery choices below remain. See [tonight's staged assignment](../../agents/assignments/2026-11-22-managed-signup-sprint.md) for lane boundaries and handoff prompts.
+The approved simple data/media/recovery choices below remain. The November 22 sprint assignment and handoff prompts are historical; the planned merges already landed.
 
 **Status:** Owner accepted Google Forms, committed assets plus Supabase Storage with uploader deferred, and the GitHub Actions/private R2 backup direction on November 22. Added custom form features are low priority and not required for MVP. The owner also explicitly deferred the fixed 12-month cleanup requirement; ordinary private sharing remains required. No accounts, subscriptions, credentials, live settings or application functionality were changed by this document.
 
@@ -18,7 +18,7 @@ Prefer managed/hosted capabilities that reduce Thrive's runtime, bespoke impleme
 
 Target **more than 1,000 concurrent website visitors**, primarily a regional audience within roughly 60 miles. This is not evidence of capacity or a limit on geography. Define journey mix, arrival rate, cache behavior, pages per visit and signup rate before a load test. Concurrent people do not each require a database connection. Prioritize CDN/static/cache delivery and avoid request-by-request database or form-processing work where a managed service can own it. Do not claim a free tier guarantees this target.
 
-Keep Next.js, Supabase, NextAuth and Resend. No stack replacement is needed merely to link to a hosted signup form or use object storage. The approved #144 visual system remains the baseline. Provider choice and signup UI placement are separate decisions.
+Keep Next.js, Supabase, NextAuth and Resend. No stack replacement is needed merely to link to a hosted signup form or use object storage. The approved visual system remains the baseline. Provider choice and signup UI placement are separate decisions.
 
 ## Settled data and mail policy
 
@@ -79,7 +79,7 @@ Sources: [GitHub runner billing](https://docs.github.com/en/billing/concepts/pro
 
 ## Immediate planning consequences
 
-- Re-scope #50/#55 to Google Forms setup/links/private review and standard notifications. Native signup builder/response-admin/outbox/schema work is no longer MVP scope.
-- Keep policy acceptance in #50; mail routing in #35/#103; media decision in #49/#59; backup mechanism in #118/#70; performance/load assumptions in #67 and release QA #74.
+- Re-scope signup work to Google Forms setup, links, private review and standard notifications. Native signup builder, response-admin, outbox and schema work is no longer MVP scope.
+- Keep mail routing, media, backup, performance/load assumptions and release QA on their owner issues.
 - Core site/CMS, approved redesign, hydration/smoke fixes, current media inventory and owner content approval can proceed without waiting for a signup provider decision.
-- Wednesday November 25 remains the approved readiness target; domain cutover remains separately gated. Remaining CMS preview/restore stays deferred. None of this research verifies runtime capacity, delivery, recovery or service eligibility.
+- Domain cutover remains separately gated. Staff-only announcement and event draft preview later landed; previous-version restore stays deferred. None of this research verifies runtime capacity, delivery, recovery or service eligibility.

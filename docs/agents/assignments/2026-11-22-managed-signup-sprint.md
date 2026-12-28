@@ -1,6 +1,8 @@
-# Assignment: 2026-11-22-managed-signup-sprint
+# Historical: 2026-11-22 managed signup sprint
 
-**Goal:** Advance Wednesday Nov 25 MVP readiness through three independent development/QA streams, with owner-required free service setup saved for later tonight.
+This file is a historical record of the November 22 planning pass. It is not current work. The planned merges already landed, including the date picker, dark mode, Google Forms CLI, branded signup handoff, and later smoke and media work. Do not dispatch builders from this assignment. Current architecture decisions live in `docs/plans/owner-decisions.md` and `docs/plans/specs/2026-11-22-managed-services-tradeoffs.md`.
+
+**Original goal (historical):** Advance Wednesday Nov 25 MVP readiness through three independent development/QA streams, with owner-required free service setup saved for later tonight.
 **Owner-approved scope:** branded Thrive signup page/section handing off to Google's hosted form; official Forms REST management via CLI/templates; custom fields and Apps Script response bridge deferred (#148). Existing media/recovery/data policy decisions remain.
 **Execution status:** ready for owner/platform handoff; no agent processes dispatched by this planning pass. Builders open their own worktree and verify current carry-over before editing. No paid service or live-operation authority is implied.
 **Baseline:** approved redesign #144 on main `ab66c93` or newer. PR #146 contains this plan; have an independent agent review/merge the planning docs before app branches need their tracked paths. Until then read the exact file with `git show origin/codex/pm-managed-services-decisions:docs/agents/assignments/2026-11-22-managed-signup-sprint.md`; app worktrees still branch from main.

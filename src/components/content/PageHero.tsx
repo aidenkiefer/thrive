@@ -11,8 +11,13 @@ interface PageHeroProps {
   /** object-position utility for the background photo */
   photoPosition?: string
   actions?: React.ReactNode
-  /** Tall hero for the homepage. */
-  size?: 'default' | 'large'
+  size?: 'compact' | 'default' | 'large'
+}
+
+const heroPadding = {
+  compact: 'py-10 md:py-16',
+  default: 'py-20 md:py-28',
+  large: 'py-12 md:py-28',
 }
 
 export function PageHero({
@@ -25,7 +30,6 @@ export function PageHero({
   size = 'default',
 }: PageHeroProps) {
   const image = photo ? PHOTOS[photo] : null
-  const padding = size === 'large' ? 'py-28 md:py-40' : 'py-20 md:py-28'
 
   return (
     <section className="relative isolate overflow-hidden bg-brand-900 text-white">
@@ -64,13 +68,13 @@ export function PageHero({
         </>
       )}
       <Container>
-        <div className={`hero-enter max-w-2xl ${padding}`}>
+        <div className={`hero-enter max-w-2xl ${heroPadding[size]}`}>
           {eyebrow ? (
             <p className="eyebrow mb-5 text-accent-300">{eyebrow}</p>
           ) : null}
           <h1
             className={`font-display font-semibold leading-[1.1] text-white ${
-              size === 'large' ? 'text-5xl md:text-7xl' : 'text-4xl md:text-6xl'
+              size === 'large' ? 'text-4xl md:text-7xl' : 'text-4xl md:text-6xl'
             }`}
           >
             {title}

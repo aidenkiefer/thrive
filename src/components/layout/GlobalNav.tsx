@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
@@ -13,8 +13,11 @@ export function GlobalNav() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const firstMobileLinkRef = useRef<HTMLAnchorElement>(null)
+  const homeLinkRef = useRef<HTMLAnchorElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const mobileDialogRef = useRef<HTMLDialogElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const lastMobileLinkRef = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
     function onScroll() {
@@ -26,38 +29,46 @@ export function GlobalNav() {
   }, [])
 
   useEffect(() => {
-    if (!mobileOpen) {
-      return
-    }
+    mobileDialogRef.current?.close()
+  }, [pathname])
 
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    firstMobileLinkRef.current?.focus()
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMobileOpen(false)
-        menuButtonRef.current?.focus()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [mobileOpen])
-
-  // If the window is widened past the mobile breakpoint, close the drawer so the scroll lock is released.
   useEffect(() => {
     const query = window.matchMedia('(min-width: 1280px)')
     function onChange(event: MediaQueryListEvent) {
-      if (event.matches) setMobileOpen(false)
+      if (event.matches && mobileDialogRef.current?.open) {
+        mobileDialogRef.current.close()
+        homeLinkRef.current?.focus({ preventScroll: true })
+      }
     }
     query.addEventListener('change', onChange)
     return () => query.removeEventListener('change', onChange)
   }, [])
+
+  function openMobileMenu() {
+    const dialog = mobileDialogRef.current
+    if (!dialog || dialog.open) return
+
+    // Ensure native dialog dismissal returns focus to the trigger after a pointer click, too.
+    menuTriggerRef.current?.focus({ preventScroll: true })
+    dialog.showModal()
+    setMobileOpen(true)
+  }
+
+  function closeMobileMenu() {
+    mobileDialogRef.current?.close()
+  }
+
+  function wrapMobileFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab') return
+
+    if (event.shiftKey && event.target === closeButtonRef.current) {
+      event.preventDefault()
+      lastMobileLinkRef.current?.focus()
+    } else if (!event.shiftKey && event.target === lastMobileLinkRef.current) {
+      event.preventDefault()
+      closeButtonRef.current?.focus()
+    }
+  }
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
@@ -79,6 +90,7 @@ export function GlobalNav() {
       <div className="mx-auto flex h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6 xl:h-[72px]">
         <Link
           href="/"
+          ref={homeLinkRef}
           aria-label="Thrive Vineyard Church home"
           className="flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-4 focus-visible:ring-offset-brand-800"
         >
@@ -129,10 +141,12 @@ export function GlobalNav() {
         <div className="flex items-center gap-1 xl:hidden">
           <ThemeToggle />
           <button
-            ref={menuButtonRef}
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-white xl:hidden"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            type="button"
+            ref={menuTriggerRef}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-white focus-visible:outline focus-visible:outline-accent-300"
+            onClick={openMobileMenu}
+            aria-label="Open menu"
+            aria-haspopup="dialog"
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
           >
@@ -146,25 +160,43 @@ export function GlobalNav() {
               strokeLinecap="round"
               aria-hidden="true"
             >
-              {mobileOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
         </div>
       </div>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div
-          id="mobile-navigation"
-          className="drawer-in max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-white/10 xl:hidden"
-        >
-          <nav className="flex flex-col px-4 py-4" aria-label="Mobile navigation">
+      <dialog
+        ref={mobileDialogRef}
+        id="mobile-navigation"
+        aria-labelledby="mobile-navigation-title"
+        onClose={(event) => {
+          if (!event.currentTarget.open) setMobileOpen(false)
+        }}
+        onKeyDown={wrapMobileFocus}
+        className="drawer-in fixed inset-x-0 bottom-auto top-0 m-0 max-h-[100dvh] w-full max-w-none overflow-hidden bg-brand-800 p-0 text-white backdrop:bg-brand-950/70 xl:hidden"
+      >
+        <div className="flex max-h-[100dvh] flex-col">
+          <div className="flex min-h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+            <h2 id="mobile-navigation-title" className="text-lg font-semibold">Menu</h2>
+            <button
+              type="button"
+              ref={closeButtonRef}
+              onClick={closeMobileMenu}
+              aria-label="Close menu"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-accent-300"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <nav className="flex min-h-0 flex-col overflow-y-auto overscroll-contain px-4 py-4" aria-label="Mobile navigation">
             <Link
               href={visitLink.href}
-              ref={firstMobileLinkRef}
               aria-current={isActive(visitLink.href) ? 'page' : undefined}
-              onClick={() => setMobileOpen(false)}
-              className="mb-2 flex min-h-11 items-center justify-center rounded-full bg-accent-400 px-4 text-base font-semibold text-brand-950"
+              onNavigate={closeMobileMenu}
+              className="mb-2 flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent-400 px-4 text-base font-semibold text-brand-950 focus-visible:outline focus-visible:outline-accent-300"
             >
               {visitLink.label}
             </Link>
@@ -173,25 +205,26 @@ export function GlobalNav() {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive(link.href) ? 'page' : undefined}
-                className={`flex min-h-12 items-center border-b border-white/10 text-base font-medium transition-colors ${
+                className={`flex min-h-12 shrink-0 items-center border-b border-white/10 text-base font-medium transition-colors focus-visible:outline focus-visible:outline-accent-300 focus-visible:outline-offset-[-2px] ${
                   isActive(link.href) ? 'text-accent-300' : 'text-white hover:text-accent-300'
                 }`}
-                onClick={() => setMobileOpen(false)}
+                onNavigate={closeMobileMenu}
               >
                 {link.label}
               </Link>
             ))}
             <Link
               href={giveLink.href}
+              ref={lastMobileLinkRef}
               aria-current={isActive(giveLink.href) ? 'page' : undefined}
-              onClick={() => setMobileOpen(false)}
-              className="mt-4 flex min-h-11 items-center justify-center rounded-full border border-white/30 px-4 text-base font-medium text-white"
+              onNavigate={closeMobileMenu}
+              className="mt-4 flex min-h-11 shrink-0 items-center justify-center rounded-full border border-white/30 px-4 text-base font-medium text-white focus-visible:outline focus-visible:outline-accent-300"
             >
               {giveLink.label}
             </Link>
           </nav>
         </div>
-      )}
+      </dialog>
     </header>
   )
 }

@@ -2,6 +2,12 @@
 
 Tracks milestones, sprints, and completed work across the project lifespan.
 
+## 2026-12-27 backup tooling and hygiene QA addendum
+
+PR #174 added encrypted weekly backup tooling for #118: pinned Supabase CLI 3.2.0 export, AES-256-GCM, R2 readback verification, keep-10 marker retention, freshness check, loopback-only restore helper, and inert `.github/workflows/weekly-backup.yml.example`. It merged as f3a8d99 after QA. The gate passed on rebased head (736 tests) and on merged main. No live backup, bucket, credentials or schedule exists; #118 stays open (In Progress) for owner activation. Hygiene: closed #154 (done in #167, Node 24), #64 (done in #117, Playwright smoke 31/31) and #59 (done in #161; DB media continues in #49). Status comments on #47, #61, #149, #151. Filed #178 (Supabase Preview check fails on main because live migration versions differ from repo filenames; owner decision on integration auto-deploy). The title-entity SQL from #173 was applied live by the owner on 2026-12-27 (verified: 0 remaining rows); ledger row added. Pruned 36 merged worktrees. See [the QA report](../agents/qa/2026-12-27-backup-hygiene.md).
+
+---
+
 ## 2026-11-25 media inventory QA addendum
 
 PR #164 added a read-only 25-column WordPress media audit, reproducible 111-upload checklist and dashboard Storage runbook. Independent QA corrected the code scanner and merged the PR as edfaf88. The full gate passed on rebased head and merged main (675 tests). No Storage or database write was performed. Issues #49 and #59 remain open for owner setup, media migration and cutover checks. The 41 sermon MP3 destination is undecided. See [the QA report](../agents/qa/2026-11-25-pr164-media-inventory.md).
@@ -14,9 +20,9 @@ PR #161 re-hosted the 14 remaining PHOTOS WordPress images as optimized committe
 
 ---
 
-## Current status (2026-11-20)
+## Current status (2026-12-27)
 
-**Phase:** **Draft site, the Data stack, seed publishing, decided redirects, the church mark, and the prayer form are on `main`.** #137 makes generated seed SQL insert drafts and publish through `cms_set_published` as the seed actor. `supabase/ops/2026-11-20-seed.sql` is committed and has **not** been applied to the live database. #141 makes `scripts/seed-current.ts` skip a row that already has publication history. #140 adds the prayer form on `/get-connected#prayer`. It sends only when `FORMS_PRAYER_RECIPIENT` is set. Launch date: **owner to confirm** (see `docs/10-launch-checklist.md`).
+**Phase:** Approved redesign with dark mode (#144, #150), shared date picker (#147), admin photo library (#153), staff self-signup for @thrivevineyard.com (#156), Google Forms C1 manifest and operator CLI (#157, #159) with branded signup panel (#158). These are fixture-tested only; no real forms were created. WordPress photos were re-hosted (#161). Phone and accessibility fixes (#160, #162). Demo detail pages, admin draft preview and read-time entity decoding (#168-#170). Series/speaker editors (#171). Staff feedback entry (#172). Node 24 (#167). FigJam feedback (#175). Backup tooling (#174) is inert. Launch date: **owner to confirm** (see `docs/10-launch-checklist.md`).
 
 **Active plan:** [`docs/agents/assignments/2026-11-19-batch-3.md`](../agents/assignments/2026-11-19-batch-3.md) (Batches 3-6 order: [`batches.md`](./batches.md); milestones M1-M5: [`roadmap-milestones.md`](./roadmap-milestones.md); lane backlogs: [`backlog/`](./backlog/)).
 **Status sources:** GitHub Project 3 (Batch, Delivery stage, Milestone fields) · [`docs/08-mvp-status-roadmap.md`](../08-mvp-status-roadmap.md) · QA reports in [`docs/agents/qa/`](../agents/qa/).

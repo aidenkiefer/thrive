@@ -32,3 +32,11 @@ How Claude Code, Cursor, and Codex work on this repo in parallel: a PM plans the
 | `audits/` | Audit results |
 
 **Related:** skills in `.agents/skills/`, session records in `docs/agents/`, scripts in `scripts/agents/`.
+
+## Last Sync — frontend review
+
+2026-12-28 · Frontend workflow revision 3f48b60
+
+- Added the frontend-review skill, guide and design template under docs/workflow/frontend-review/.
+- Routed UI work through AGENTS.md, Claude, Cursor and both workflow maps. Existing project constraints and verification rules still apply.
+- Scoped sync only. Other workflow sections and project design documents are unchanged.

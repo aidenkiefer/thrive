@@ -1,17 +1,19 @@
-import { revalidatePath } from 'next/cache'
 import { adminDb } from '@/lib/admin-db'
 import { requireAdmin } from '@/lib/admin-auth'
+import { publishIntent, saveWithPublication } from '@/lib/cms'
 import { readFeedback, saveWithFeedback, type AdminFeedback } from '@/lib/admin-form'
+import { revalidateEntity } from '@/lib/revalidate'
 import {
   assertEndAfterStart, assertPublishable, fail, formUrlPublishProblems, httpsUrl, parseInstant, recurringEventPublishProblems,
   requireInstant, requireSlug, requireText,
 } from '@/lib/admin-validation'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { AdminForm } from '../_components/admin-form'
 import { FormFeedback, feedbackTargets, formResetToken } from '../_components/form-feedback'
 
 async function saveRecurring(form: FormData) {
   'use server'
-  await requireAdmin()
+  const { actorId } = await requireAdmin()
   const id = String(form.get('id') || '')
   await saveWithFeedback('/admin/recurring-events', id || 'rec-new', async () => {
     const db = await adminDb()
@@ -19,12 +21,10 @@ async function saveRecurring(form: FormData) {
     const text = (key: string) => value(key).trim() || null
     const slug = requireSlug(value('slug'))
     const name = requireText(value('name'), 'Name')
-    let publishedAt: string | null = null
     if (id) {
-      const { data, error } = await db.from('recurring_events').select('slug,published_at').eq('id', id).single()
+      const { data, error } = await db.from('recurring_events').select('slug').eq('id', id).single()
       if (error) throw new Error(error.message)
       if (data.slug !== slug) fail('Changing an event URL requires a redirect plan')
-      publishedAt = data.published_at
     } else {
       const [oneTime, existing] = await Promise.all([
         db.from('one_time_events').select('id').eq('slug', slug).maybeSingle(),
@@ -34,7 +34,7 @@ async function saveRecurring(form: FormData) {
       if (oneTime.data) fail('This URL belongs to a one-time event')
       if (existing.data) fail('That recurring event URL already exists')
     }
-    const publish = form.get('published') === 'on'
+    const publish = publishIntent(form)
     const row = {
       slug, name,
       description: text('description'),
@@ -47,12 +47,17 @@ async function saveRecurring(form: FormData) {
       featured_image_url: httpsUrl(value('featured_image_url'), 'Image URL'),
       churchsuite_form_url: httpsUrl(value('churchsuite_form_url'), 'ChurchSuite URL'),
       external_url: httpsUrl(value('external_url'), 'Other action URL'),
-      published_at: publish ? (publishedAt || new Date().toISOString()) : null,
     }
     if (publish) assertPublishable('recurring event', [...recurringEventPublishProblems(row), ...formUrlPublishProblems(row.churchsuite_form_url, 'ChurchSuite URL')])
-    const result = id ? await db.from('recurring_events').update(row).eq('id', id) : await db.from('recurring_events').insert(row)
-    if (result.error) throw new Error(result.error.message)
-    revalidatePath('/admin/recurring-events'); revalidatePath('/admin/events'); revalidatePath('/events'); revalidatePath(`/events/${slug}`); revalidatePath('/')
+    try {
+      await saveWithPublication(db, {
+        table: 'recurring_events', entityType: 'recurring_event', label: 'recurring event',
+        id: id || null, row, publish, actorId,
+      })
+    } finally {
+      // Also on failure: an unpublish may have committed before a later step threw.
+      revalidateEntity('recurring_event', slug)
+    }
   })
 }
 
@@ -80,7 +85,7 @@ async function saveOccurrence(form: FormData) {
       ? await db.from('event_occurrences').update(row).eq('id', id)
       : await db.from('event_occurrences').upsert(row, { onConflict: 'recurring_event_id,start_datetime' })
     if (result.error) throw new Error(result.error.message)
-    revalidatePath('/admin/recurring-events'); revalidatePath('/admin/events'); revalidatePath('/events'); revalidatePath(`/events/${parent.slug}`); revalidatePath('/')
+    revalidateEntity('recurring_event', parent.slug)
   })
 }
 
@@ -123,8 +128,8 @@ function OccurrenceForm({ item, events, feedback }: { item?: Occurrence; events:
     <div className="md:col-span-2"><FormFeedback feedback={feedback} formKey={formKey} /></div>
     {item && <input type="hidden" name="id" value={item.id} />}
     <label className="block text-sm">Recurring event<select name="recurring_event_id" defaultValue={item?.recurring_event_id || ''} required className="mt-1 block w-full rounded border p-2"><option value="">Select event</option>{events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
-    <label className="block text-sm">Starts (ISO offset)<input name="start_datetime" defaultValue={item?.start_datetime || ''} placeholder="2026-11-15T09:30:00-06:00" required className="mt-1 block w-full rounded border p-2" /></label>
-    <label className="block text-sm">Ends (optional)<input name="end_datetime" defaultValue={item?.end_datetime || ''} className="mt-1 block w-full rounded border p-2" /></label>
+    <DatePicker name="start_datetime" label="Starts" withTime required defaultValue={item?.start_datetime} />
+    <DatePicker name="end_datetime" label="Ends (optional)" withTime defaultValue={item?.end_datetime} />
     <label className="block text-sm">Location override<input name="location" defaultValue={item?.location || ''} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">Notes<input name="notes" defaultValue={item?.notes || ''} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="flex gap-2 text-sm"><input type="checkbox" name="cancelled" defaultChecked={item?.cancelled} />Cancelled</label>

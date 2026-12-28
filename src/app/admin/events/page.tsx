@@ -1,18 +1,21 @@
-import { revalidatePath } from 'next/cache'
 import { adminDb } from '@/lib/admin-db'
 import { requireAdmin } from '@/lib/admin-auth'
+import { publishIntent, saveWithPublication } from '@/lib/cms'
 import { readFeedback, saveWithFeedback, type AdminFeedback } from '@/lib/admin-form'
+import { revalidateEntity } from '@/lib/revalidate'
 import {
   assertEndAfterStart, assertPublishable, fail, formUrlPublishProblems, httpsUrl, oneTimeEventPublishProblems,
   parseInstant, requireInstant, requireSlug, requireText,
 } from '@/lib/admin-validation'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { AdminForm } from '../_components/admin-form'
 import { FormFeedback, feedbackTargets, formResetToken } from '../_components/form-feedback'
+import { PreviewLink } from '../_components/preview-link'
 import Link from 'next/link'
 
 async function saveEvent(formData: FormData) {
   'use server'
-  await requireAdmin()
+  const { actorId } = await requireAdmin()
   const id = String(formData.get('id') || '')
   await saveWithFeedback('/admin/events', id || 'new', async () => {
     const db = await adminDb()
@@ -23,12 +26,10 @@ async function saveEvent(formData: FormData) {
     const start = requireInstant(value('start_datetime'), 'Start')
     const end = parseInstant(value('end_datetime'), 'End')
     assertEndAfterStart(start, end, true)
-    let currentPublishedAt: string | null = null
     if (id) {
-      const { data, error } = await db.from('one_time_events').select('slug,published_at').eq('id', id).single()
+      const { data, error } = await db.from('one_time_events').select('slug').eq('id', id).single()
       if (error) throw new Error(error.message)
       if (data.slug !== slug) fail('Changing an event URL requires a redirect plan')
-      currentPublishedAt = data.published_at
     } else {
       const [recurring, existing] = await Promise.all([
         db.from('recurring_events').select('id').eq('slug', slug).maybeSingle(),
@@ -38,7 +39,7 @@ async function saveEvent(formData: FormData) {
       if (recurring.data) fail('This URL slug belongs to a recurring event')
       if (existing.data) fail('That event URL already exists')
     }
-    const publish = formData.get('published') === 'on'
+    const publish = publishIntent(formData)
     const row = {
       slug, name, start_datetime: start, end_datetime: end,
       description: text('description'),
@@ -49,17 +50,17 @@ async function saveEvent(formData: FormData) {
       featured_image_url: httpsUrl(value('featured_image_url'), 'Image URL'),
       churchsuite_form_url: httpsUrl(value('churchsuite_form_url'), 'ChurchSuite URL'),
       external_url: httpsUrl(value('external_url'), 'Other action URL'),
-      published_at: publish ? (currentPublishedAt || new Date().toISOString()) : null,
     }
     if (publish) assertPublishable('event', [...oneTimeEventPublishProblems(row), ...formUrlPublishProblems(row.churchsuite_form_url, 'ChurchSuite URL')])
-    const result = id
-      ? await db.from('one_time_events').update(row).eq('id', id)
-      : await db.from('one_time_events').insert(row)
-    if (result.error) throw new Error(result.error.message)
-    revalidatePath('/admin/events')
-    revalidatePath('/events')
-    revalidatePath(`/events/${slug}`)
-    revalidatePath('/')
+    try {
+      return await saveWithPublication(db, {
+        table: 'one_time_events', entityType: 'one_time_event', label: 'event',
+        id: id || null, row, publish, actorId,
+      })
+    } finally {
+      // Also on failure: an unpublish may have committed before a later step threw.
+      revalidateEntity('one_time_event', slug)
+    }
   })
 }
 
@@ -73,12 +74,12 @@ type EventRow = {
 function EventForm({ item, feedback }: { item?: EventRow; feedback?: AdminFeedback }) {
   const formKey = item?.id || 'new'
   return <AdminForm resetToken={formResetToken(feedback, formKey)} id={`form-${formKey}`} action={saveEvent} className="space-y-3 rounded border bg-white p-5">
-    <FormFeedback feedback={feedback} formKey={formKey} />
+    <FormFeedback feedback={feedback} formKey={formKey} previewHref={!item && feedback?.created ? `/admin/preview/event/${feedback.created}` : undefined} />
     {item && <input type="hidden" name="id" value={item.id} />}
     <label className="block text-sm">Name<input name="name" defaultValue={item?.name} required className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">URL slug<input name="slug" defaultValue={item?.slug} required readOnly={Boolean(item)} className="mt-1 block w-full rounded border p-2 read-only:bg-gray-100" /></label>
-    <label className="block text-sm">Start (ISO time with Chicago offset: -06:00 winter, -05:00 summer)<input name="start_datetime" placeholder="2026-12-05T09:00:00-06:00" defaultValue={item?.start_datetime} required className="mt-1 block w-full rounded border p-2" /></label>
-    <label className="block text-sm">End (ISO time with offset)<input name="end_datetime" defaultValue={item?.end_datetime || ''} className="mt-1 block w-full rounded border p-2" /></label>
+    <DatePicker name="start_datetime" label="Start" withTime required defaultValue={item?.start_datetime} />
+    <DatePicker name="end_datetime" label="End (optional)" withTime defaultValue={item?.end_datetime} />
     <label className="block text-sm">Description<textarea name="description" defaultValue={item?.description || ''} rows={4} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">Short summary<input name="short_summary" defaultValue={item?.short_summary || ''} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">Category<input name="category" defaultValue={item?.category || ''} className="mt-1 block w-full rounded border p-2" /></label>
@@ -106,7 +107,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
     <section className="space-y-4"><h2 className="text-lg font-semibold">Existing events</h2>
       {items.length === 0 && <p>No one-time events yet.</p>}
       {items.map(item => <details key={item.id} open={feedbackTargets(feedback, item.id)} className="rounded border bg-gray-50 p-4">
-        <summary className="cursor-pointer font-medium">{item.name} — {item.published_at ? 'Published' : 'Draft'}</summary>
+        <summary className="cursor-pointer font-medium">{item.name} — {item.published_at ? 'Published' : 'Draft'}{' '}<PreviewLink href={`/admin/preview/event/${item.id}`} name={item.name} /></summary>
         <div className="mt-4"><EventForm item={item} feedback={feedback} /></div>
       </details>)}
     </section>

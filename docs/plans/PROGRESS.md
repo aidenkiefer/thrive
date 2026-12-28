@@ -2,11 +2,21 @@
 
 Tracks milestones, sprints, and completed work across the project lifespan.
 
+## 2026-11-25 media inventory QA addendum
+
+PR #164 added a read-only 25-column WordPress media audit, reproducible 111-upload checklist and dashboard Storage runbook. Independent QA corrected the code scanner and merged the PR as edfaf88. The full gate passed on rebased head and merged main (675 tests). No Storage or database write was performed. Issues #49 and #59 remain open for owner setup, media migration and cutover checks. The 41 sermon MP3 destination is undecided. See [the QA report](../agents/qa/2026-11-25-pr164-media-inventory.md).
+
 ---
 
-## Current status (2026-11-19)
+## 2026-11-24 media QA addendum
 
-**Phase:** **Draft site merged; Data stack built and held for Preview verification.** The public site (real content, new design, motion, SEO plumbing, tracking, structured data) is on `main` and reviewable by the pastors. The staff sign-in, native forms, Resend transport, shared limiter and attributed publishing are built as draft PRs and must **not** merge to `main` (which deploys to production) until a protected Preview passes the checklist in issue #41. Launch date: **owner to confirm** (see `docs/10-launch-checklist.md`).
+PR #161 re-hosted the 14 remaining PHOTOS WordPress images as optimized committed WebP assets and merged as 8bb36c9. Independent QA verified all source matches and the full gate on rebased PR head and merged main (620 tests). Issue #59 remains open for database-held media inventory and migration (#49), removal of the WordPress remote pattern after migration, and release browser and CLS checks. See [the QA report](../agents/qa/2026-11-24-pr161-photo-rehost.md).
+
+---
+
+## Current status (2026-11-20)
+
+**Phase:** **Draft site, the Data stack, seed publishing, decided redirects, the church mark, and the prayer form are on `main`.** #137 makes generated seed SQL insert drafts and publish through `cms_set_published` as the seed actor. `supabase/ops/2026-11-20-seed.sql` is committed and has **not** been applied to the live database. #141 makes `scripts/seed-current.ts` skip a row that already has publication history. #140 adds the prayer form on `/get-connected#prayer`. It sends only when `FORMS_PRAYER_RECIPIENT` is set. Launch date: **owner to confirm** (see `docs/10-launch-checklist.md`).
 
 **Active plan:** [`docs/agents/assignments/2026-11-19-batch-3.md`](../agents/assignments/2026-11-19-batch-3.md) (Batches 3-6 order: [`batches.md`](./batches.md); milestones M1-M5: [`roadmap-milestones.md`](./roadmap-milestones.md); lane backlogs: [`backlog/`](./backlog/)).
 **Status sources:** GitHub Project 3 (Batch, Delivery stage, Milestone fields) · [`docs/08-mvp-status-roadmap.md`](../08-mvp-status-roadmap.md) · QA reports in [`docs/agents/qa/`](../agents/qa/).
@@ -21,25 +31,22 @@ Tracks milestones, sprints, and completed work across the project lifespan.
 | Data RC2 | Merged (#12) | Form-URL allowlist, contact privacy migration, Express(o) un-paused |
 | Tests and fixtures | Merged (#27, #85, #89) | 91 tests; colocated tests discovered; ministry fixtures and render tests |
 | Docs and planning | Merged (#26, #86, #87, #88, #92, #93) | Live URL inventory and launch checklist (`docs/10`), architecture and onboarding, milestones M1-M5, 36 shaped issues, batch order, QA reports |
+| Session 2 Experience | Merged (#106, #109, #116, #124) | Helpful 404 and error pages; sermon audio with a host-allowlisted YouTube parser; `GET /og` 1200×630 PNG; public Open Graph and Twitter metadata. `LatestSermonSection` still iframes `youtube_url` by string replace (E4) |
+| Data stack | Merged 2026-11-20 (#15, #18, #23, #95, #114, #90, #96, #120, #122) | Staff code sign-in, form registry, Resend transport, shared limiter, admin role, attributed publishing, reserved slugs including `thrive-flames`, one revalidation helper. Live migrations applied first. |
+| Session 2 Ops docs | Merged (#107, #110, #115) | Vercel env matrix and Preview smoke checklist; Supabase readiness and backup drill (plan tier, backups and RPO/RTO still owner-owned; #70 stays open); worktree hygiene log (#30 stays open) |
 
-### In flight (draft PRs, not merged)
+### Still open
 
-| PR | What | Base | Held because |
-|----|------|------|--------------|
-| #15 | D1 staff identity (email one-time code) + D2 native form registry | `main` | Production deploy would lock out shared-password admins until staff are enrolled; needs Preview verification (#41) |
-| #18 | D3 Resend transport | #15 | Stack lands as a unit |
-| #23 | D1L shared Postgres abuse limiter | #18 | Needs `RATE_LIMIT_HASH_SECRET` + migration applied before deploy or sign-in and feedback return 503 |
-| #90 | R2 attributed publishing (announcements) + `publication_events` | #15 | Same stack |
-| #96 | R2b attributed publishing for the other editors + `published_at` update guard | #90 | Same stack |
-| #95 | Real-Postgres rehearsal of the migration chain (issue #60) | #23 | Evidence for #41 |
-
-Landing procedure and verified retarget commands for these (squash-merge breaks stacked bases): [`docs/agents/qa/2026-11-19-data-stack-and-cms-slice.md`](../agents/qa/2026-11-19-data-stack-and-cms-slice.md).
+| PR | What | Why it is still open |
+|----|------|----------------------|
+| #117 | Playwright smoke (#64) | Draft. Not this merge pass. |
+| #105 | Root sender DNS runbook (#103) | Draft. Owner DNS setup is still pending. |
 
 ### Owner decisions on record
 
 Full dated log: [owner-decisions.md](owner-decisions.md). 2026-11-19 additions: production Supabase used before launch (no Preview project; live data is an older import, reconcile and seed in #101); staff login sender `info@thrivevineyard.com` (DNS caveat in #103); staff-account control is admin-role only, owner the only admin (#102); Express(o) Sundays 8:30 AM. Current work plan: [session 2](../agents/assignments/2026-11-19-session-2.md).
 
-Shared abuse limiter = Postgres. Announcements: newest featured wins, no priority or scheduling (staff guide `docs/staff/announcements.md`). GTM container `GTM-PRJX6P9H`; no consent notice for now. Native email forms replace Google Forms (`AGENTS.md` forms constraint, approved 2026-11-19). Automated publishing uses reserved system actor rows in `admin_staff_accounts` (#94, decided 2026-11-19). Redirects `/expresso` to `/plan-a-visit#services` (301) and `/prayer`, `/volunteering` to `/get-connected` (302) are decided but **not yet implemented** (#63).
+Shared abuse limiter = Postgres. Announcements: newest featured wins, no priority or scheduling (staff guide `docs/staff/announcements.md`). GTM container `GTM-PRJX6P9H`; no consent notice for now. Native email forms replace Google Forms (`AGENTS.md` forms constraint, approved 2026-11-19). Automated publishing uses reserved system actor rows in `admin_staff_accounts` (#94, decided 2026-11-19). Redirects `/expresso` to `/plan-a-visit#services` (301) and `/prayer`, `/volunteering` to `/get-connected` (302) are on `main` (#138). The prayer form is on `/get-connected#prayer` (#140, #141): optional name, optional email or phone, required "How can we be praying for you". Delivery is only to `FORMS_PRAYER_RECIPIENT`, which production still needs set to info@thrivevineyard.com (owner, 2026-11-20).
 
 ### Still pending before launch
 
@@ -48,9 +55,9 @@ Shared abuse limiter = Postgres. Announcements: newest featured wins, no priorit
 | Supabase for pre-launch use (decided 2026-11-19: the production project, no separate Preview project), env vars, staff sign-in email, form email, staff enrollment | Decided; owner provisioning (open: project state, sender address, Resend keys, Auth settings, account levels; see [owner-decisions.md](owner-decisions.md)) | Owner (#54); verification Ops (#41) |
 | Ministry content, destinations, form URLs | Open decisions | Owner (#55) |
 | Domain, DNS, cutover, rollback, social URLs, Ads in container | Open decisions | Owner (#57); runbook Ops (#69) |
-| Photos still hot-link `thrivevineyard.com/wp-content/uploads` (P0) | Not re-hosted | Owner supplies or approves files; Experience (#59), Data (#49), guard Ops (#73) |
+| WordPress media cutover (P0) | The 14 PHOTOS entries are local after #161; #164 inventories 111 seed-held uploads and reports 115 live references, with no migration yet | Data (#49), Ops remote pattern and guard (#73), release QA; keep #59 open |
 | Logo, favicon | Needed from owner | Owner; Experience (#56) |
-| 301 redirect manifest and `/prayer`, `/expresso`, `/volunteering` rules | Not built | Ops (#62, #63) |
+| 301 redirect manifest and `/prayer`, `/expresso`, `/volunteering` rules | Decided rules are on `main` (#138). Remaining manifest rows stay pending (#55). | Ops (#62, #63) |
 | End-to-end smoke tests, accessibility and performance passes | Not built | Ops (#64), Experience (#61, #67) |
 | Dependency advisories | Re-triage needed: a lockfile `npm audit` on 2026-11-19 showed 6 moderate (dev-only), not the "2 critical / 7 high" recorded on 2026-11-07 | Ops (#71) |
 | Seed run against the pre-launch Supabase project using audited data only | Not run; owner approval still open | Data (#39), owner approval (#54) |
@@ -120,6 +127,15 @@ Shared abuse limiter = Postgres. Announcements: newest featured wins, no priorit
 | **v0.6.1** | UI rollout governance | 2026-07-16 | Frontend | Applied shared MDX prose styling to Plan a Visit. No URLs changed, so no redirects were added; no build, dev, test, or compile command was run under project rules. |
 | **v0.8.1** | MVP foundation (PR #2, Codex) | 2026-11-07 | Full stack | Migration prep, admin auth + CRUD, public record routes, event filters + iCal, redirects/sitemap/robots, roadmap + handoff docs (`docs/08`, `docs/09`). Seed not run; DB state unverified. |
 | **v0.8.2** | Multi-agent workflow v2 (PR #1, Claude) | 2026-11-07 | Workflow | `.agents/skills` (product-manager, lane-builder, scribe, senior-qa), lanes + worktree rules, model routing, `scripts/agents/{worktree,gate}.sh`, CI gate, PR template. Gate-before-push replaces "no verification runs". |
+| **v0.8.3** | Owner church photos and Thrive Flames (#125, #126) | 2026-11-19 | Experience | Local WebP set on the home hub, kids hero, and About gallery; `/thrive-flames` uses the live page's copy. Gate PASS at `ace6160`. |
+| **v0.8.3** | Session 2 Experience and Ops docs | 2026-11-19 | Experience, Ops | Squash-merged #115, #110, #107, #106, #109, #116 after MERGE verdicts and green gates. Issues #34, #36, #38 and #68 closed. #30 and #70 stay open. Data stack, #101 seed, #103 DNS draft, and Ops #41/#62/#73 stay unmerged. |
+| **v0.8.4** | Live database reconciliation and seed rails (#108; #101, absorbs #39) | 2026-11-19 | Data | `npm run seed -- --dry-run` reconciliation, host and fingerprint confirmations, post-write verification, generated seed SQL for the MCP. Seed and batch A were applied to live under the owner's go before merge; ledger row added. Three rounds of QA (GPT, Gemini, Claude). Gate PASS on `main` at `a8d8be0`. |
+| **v0.8.5** | Data stack through the revalidation helper | 2026-11-20 | Data | Squash-merged #15, #18, #23, #95, #114, #90, #96, #120, #122 after rebases and full gates. Role, publication-event, and publish-guard migrations were already on the live project. |
+| **v0.8.6** | Dependency triage and system actors (#132, #133) | 2026-11-20 | Ops, Data | Lockfile audit reports no vulnerabilities. Dependabot stays a written proposal. System actors and the INSERT guard are on `main`; the live migration `system_actors` was applied first. |
+| **v0.8.7** | Seed publishing, reserved slugs, redirects, church mark (#137, #136, #138, #134) | 2026-11-20 | Data, Experience, Ops | Seed SQL publishes as the seed actor; the new SQL file is not applied live. Public landing pages use the shared reserved-slug list. Decided redirects are active. Nav mark and both pastors are on the home and About pages. |
+| **v0.8.8** | Prayer form and seed publish skip (#141, #140) | 2026-11-20 | Data, Ops | Prayer requests use their own inbox env key. `seed-current` skips rows with publication history. `/prayer` redirects to `/get-connected#prayer`. |
+| **v0.8.9** | Phone and accessibility pass (#160, #162; #47, #61) | 2026-11-24 | Experience | #160 (`aa7e093`) moves the desktop nav to `xl` (1280px), so 1024–1279px uses the drawer; tablet is out of MVP scope. #162 (`401e3d7`; main CI and Vercel production green) changes accent text on dark surfaces to `accent-300` for contrast, makes the footer directions link a 44px target, and puts FeedbackForm focus back after submit. Gate PASS on #162 rebased onto `8bb36c9`. Playwright and axe at 360/390/1280 on 7 routes: no overflow, 0 serious issues at rest. QA report: [`docs/agents/qa/2026-11-24-experience-phone-a11y.md`](../agents/qa/2026-11-24-experience-phone-a11y.md). Populated-state axe recheck still open under #61. |
+| **v0.8.10** | FigJam website feedback (#175) | 2026-12-16 | Experience | Squash `bf4d20c` (reviewed head `4dcd75a`). Desktop public type is 106.25% from 1024px, gutters stay `sm:px-6`, welcome heading is “Ready to Connect?”, and the kids flow uses the three-minute break plus Molly’s room copy. Gate PASS on that tree (Node 20, 707 tests). Vercel production succeeded. DNS was not changed. QA: [`docs/agents/qa/2026-12-16-experience-figjam.md`](../agents/qa/2026-12-16-experience-figjam.md). |
 
 ---
 

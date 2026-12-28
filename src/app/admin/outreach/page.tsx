@@ -1,26 +1,26 @@
-import { revalidatePath } from 'next/cache'
 import { adminDb } from '@/lib/admin-db'
 import { requireAdmin } from '@/lib/admin-auth'
+import { publishIntent, saveWithPublication } from '@/lib/cms'
 import { readFeedback, saveWithFeedback, type AdminFeedback } from '@/lib/admin-form'
 import { assertPublishable, fail, formUrlPublishProblems, httpsUrl, requireSlug, requireText } from '@/lib/admin-validation'
+import { revalidateEntity } from '@/lib/revalidate'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { AdminForm } from '../_components/admin-form'
 import { FormFeedback, feedbackTargets, formResetToken } from '../_components/form-feedback'
 
 async function saveOutreach(form: FormData) {
   'use server'
-  await requireAdmin()
+  const { actorId } = await requireAdmin()
   const id = String(form.get('id') || '')
   await saveWithFeedback('/admin/outreach', id || 'new', async () => {
     const db = await adminDb()
     const text = (key: string) => String(form.get(key) || '').trim() || null
     const name = requireText(String(form.get('name') || ''), 'Name')
     const slug = requireSlug(String(form.get('slug') || ''))
-    let publishedAt: string | null = null
     if (id) {
-      const { data, error } = await db.from('outreach').select('slug,published_at').eq('id', id).single()
+      const { data, error } = await db.from('outreach').select('slug').eq('id', id).single()
       if (error) throw new Error(error.message)
       if (data.slug !== slug) fail('Changing an outreach URL requires a redirect plan')
-      publishedAt = data.published_at
     } else {
       const { data, error } = await db.from('outreach').select('id').eq('slug', slug).maybeSingle()
       if (error) throw new Error(error.message)
@@ -30,7 +30,7 @@ async function saveOutreach(form: FormData) {
     const end = String(form.get('end_date') || '') || null
     if ((start && Number.isNaN(Date.parse(start))) || (end && Number.isNaN(Date.parse(end)))) fail('Enter valid dates')
     if (start && end && end < start) fail('End date must follow start date')
-    const publish = form.get('published') === 'on'
+    const publish = publishIntent(form)
     const row = {
       slug, name,
       description: text('description'),
@@ -41,12 +41,17 @@ async function saveOutreach(form: FormData) {
       churchsuite_form_url: httpsUrl(String(form.get('churchsuite_form_url') || ''), 'ChurchSuite URL'),
       is_ongoing: form.get('is_ongoing') === 'on',
       start_date: start, end_date: end,
-      published_at: publish ? (publishedAt || new Date().toISOString()) : null,
     }
     if (publish) assertPublishable('outreach initiative', formUrlPublishProblems(row.churchsuite_form_url, 'ChurchSuite URL'))
-    const result = id ? await db.from('outreach').update(row).eq('id', id) : await db.from('outreach').insert(row)
-    if (result.error) throw new Error(result.error.message)
-    revalidatePath('/admin/outreach'); revalidatePath('/outreach'); revalidatePath(`/outreach/${slug}`); revalidatePath('/')
+    try {
+      await saveWithPublication(db, {
+        table: 'outreach', entityType: 'outreach', label: 'outreach',
+        id: id || null, row, publish, actorId,
+      })
+    } finally {
+      // Also on failure: an unpublish may have committed before a later step threw.
+      revalidateEntity('outreach', slug)
+    }
   })
 }
 
@@ -70,8 +75,8 @@ function OutreachForm({ item, feedback }: { item?: Outreach; feedback?: AdminFee
     <label className="block text-sm">Contact email<input name="contact_email" type="email" defaultValue={item?.contact_email || ''} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">Volunteer signup URL<input name="volunteer_signup_url" defaultValue={item?.volunteer_signup_url || ''} className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">ChurchSuite URL<input name="churchsuite_form_url" defaultValue={item?.churchsuite_form_url || ''} className="mt-1 block w-full rounded border p-2" /></label>
-    <label className="block text-sm">Start date<input name="start_date" type="date" defaultValue={item?.start_date || ''} className="mt-1 block rounded border p-2" /></label>
-    <label className="block text-sm">End date<input name="end_date" type="date" defaultValue={item?.end_date || ''} className="mt-1 block rounded border p-2" /></label>
+    <DatePicker name="start_date" label="Start date" defaultValue={item?.start_date} />
+    <DatePicker name="end_date" label="End date" defaultValue={item?.end_date} />
     <label className="flex gap-2 text-sm"><input type="checkbox" name="is_ongoing" defaultChecked={item?.is_ongoing} />Ongoing</label>
     <label className="flex gap-2 text-sm"><input type="checkbox" name="published" defaultChecked={Boolean(item?.published_at)} />Published</label>
     <button type="submit" className="rounded bg-brand-800 px-4 py-2 text-white">{item ? 'Save outreach' : 'Create outreach'}</button>

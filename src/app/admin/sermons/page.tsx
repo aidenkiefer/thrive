@@ -1,10 +1,12 @@
-import { revalidatePath } from 'next/cache'
 import { adminDb } from '@/lib/admin-db'
 import { requireAdmin } from '@/lib/admin-auth'
+import { publishIntent, saveWithPublication } from '@/lib/cms'
 import { readFeedback, saveWithFeedback, type AdminFeedback } from '@/lib/admin-form'
+import { revalidateEntity } from '@/lib/revalidate'
 import {
   assertPublishable, fail, httpsUrl, parseDateOnly, requireSlug, requireText, sermonPublishProblems,
 } from '@/lib/admin-validation'
+import { DatePicker } from '@/components/ui/DatePicker'
 import { AdminForm } from '../_components/admin-form'
 import { FormFeedback, feedbackTargets, formResetToken } from '../_components/form-feedback'
 
@@ -13,7 +15,7 @@ const list = (value: FormDataEntryValue | null) =>
 
 async function saveSermon(form: FormData) {
   'use server'
-  await requireAdmin()
+  const { actorId } = await requireAdmin()
   const id = String(form.get('id') || '')
   await saveWithFeedback('/admin/sermons', id || 'new', async () => {
     const db = await adminDb()
@@ -21,12 +23,10 @@ async function saveSermon(form: FormData) {
     const slug = requireSlug(value('slug'))
     const title = requireText(value('title'), 'Title')
     const date = parseDateOnly(value('preached_at'), 'Preached date') ?? fail('Preached date is required')
-    let currentPublished: string | null = null
     if (id) {
-      const { data, error } = await db.from('sermons').select('slug,published_at').eq('id', id).single()
+      const { data, error } = await db.from('sermons').select('slug').eq('id', id).single()
       if (error) throw new Error(error.message)
       if (data.slug !== slug) fail('Changing a sermon URL requires a redirect plan')
-      currentPublished = data.published_at
     } else {
       const { data, error } = await db.from('sermons').select('id').eq('slug', slug).maybeSingle()
       if (error) throw new Error(error.message)
@@ -39,7 +39,7 @@ async function saveSermon(form: FormData) {
       if (error) throw new Error(error.message)
       if (!data) fail('The selected speaker no longer exists')
     }
-    const publish = form.get('published') === 'on'
+    const publish = publishIntent(form)
     if (seriesId) {
       const { data, error } = await db.from('sermon_series').select('id,published_at').eq('id', seriesId).maybeSingle()
       if (error) throw new Error(error.message)
@@ -57,17 +57,17 @@ async function saveSermon(form: FormData) {
       audio_url: httpsUrl(value('audio_url'), 'Audio URL'),
       video_url: httpsUrl(value('video_url'), 'Video URL'),
       thumbnail_url: httpsUrl(value('thumbnail_url'), 'Thumbnail URL'),
-      published_at: publish ? (currentPublished || new Date().toISOString()) : null,
     }
     if (publish) assertPublishable('sermon', sermonPublishProblems(row))
-    const result = id
-      ? await db.from('sermons').update(row).eq('id', id)
-      : await db.from('sermons').insert(row)
-    if (result.error) throw new Error(result.error.message)
-    revalidatePath('/admin/sermons')
-    revalidatePath('/sermons')
-    revalidatePath(`/sermons/${slug}`)
-    revalidatePath('/')
+    try {
+      await saveWithPublication(db, {
+        table: 'sermons', entityType: 'sermon', label: 'sermon',
+        id: id || null, row, publish, actorId,
+      })
+    } finally {
+      // Also on failure: an unpublish may have committed before a later step threw.
+      revalidateEntity('sermon', slug)
+    }
   })
 }
 
@@ -87,7 +87,7 @@ function SermonForm({ item, speakers, series, feedback }: { item?: Sermon; speak
     {item && <input type="hidden" name="id" value={item.id} />}
     <label className="block text-sm">Title<input name="title" defaultValue={item?.title} required className="mt-1 block w-full rounded border p-2" /></label>
     <label className="block text-sm">URL slug<input name="slug" defaultValue={item?.slug} required readOnly={Boolean(item)} className="mt-1 block w-full rounded border p-2 read-only:bg-gray-100" /></label>
-    <label className="block text-sm">Preached date<input name="preached_at" type="date" defaultValue={item?.preached_at} required className="mt-1 block rounded border p-2" /></label>
+    <DatePicker name="preached_at" label="Preached date" required defaultValue={item?.preached_at} />
     <label className="block text-sm">Speaker<select name="speaker_id" defaultValue={item?.speaker_id || ''} className="mt-1 block w-full rounded border p-2"><option value="">No speaker</option>{speakers.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
     <label className="block text-sm">Series<select name="series_id" defaultValue={item?.series_id || ''} className="mt-1 block w-full rounded border p-2"><option value="">No series</option>{series.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}</select></label>
     <label className="block text-sm">Description<textarea name="description" defaultValue={item?.description || ''} rows={4} className="mt-1 block w-full rounded border p-2" /></label>

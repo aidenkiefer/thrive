@@ -1,6 +1,11 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // Build-time optimized files stay private and must accompany serverless routes.
+  outputFileTracingIncludes: {
+    '/admin/media': ['./.media-previews/catalog.json'],
+    '/admin/media/image/*': ['./.media-previews/**'],
+  },
   images: {
     remotePatterns: [
       {
@@ -29,6 +34,9 @@ const nextConfig: NextConfig = {
       { source: '/teaching', destination: '/sermons', permanent: true },
       { source: '/upcoming-events/:slug', destination: '/events/:slug', permanent: true },
       { source: '/kids', destination: '/kids-youth', permanent: true },
+      { source: '/prayer', destination: '/get-connected#prayer', statusCode: 302 },
+      { source: '/expresso', destination: '/plan-a-visit#services', statusCode: 301 },
+      { source: '/volunteering', destination: '/get-connected', statusCode: 302 },
       { source: '/series/:slug', destination: '/sermons/series/:slug', permanent: true },
       { source: '/topics/:slug', destination: '/sermons', permanent: false },
       { source: '/book/:slug', destination: '/sermons', permanent: false },

@@ -3,13 +3,14 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { Container, PageHeader, Section } from '@/components/ui'
 import { safely } from '@/components/content/safe-data'
+import { pageMetadata } from '@/components/seo/metadata'
+import { isReservedSlug } from '@/lib/reserved-slugs'
 
 export const revalidate = 60
-const RESERVED = new Set(['plan-a-visit', 'sermons', 'events', 'groups', 'kids-youth', 'outreach', 'about', 'give', 'ministries', 'admin', 'feedback', 'get-connected'])
 type Props = { params: Promise<{ slug: string }> }
 
 async function getLanding(slug: string) {
-  if (RESERVED.has(slug)) return null
+  if (isReservedSlug(slug)) return null
   const db = await createClient()
   const { data: rawPage } = await db.from('landing_pages').select('*').eq('slug', slug).not('published_at', 'is', null).maybeSingle()
   const data = rawPage as unknown as {
@@ -34,12 +35,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const landing = await safely(`landing:${slug}`, () => getLanding(slug), null)
   if (!landing) return { robots: { index: false, follow: false } }
-  return {
+  return pageMetadata({
     title: landing.page.seo_title || landing.page.hero_heading || landing.page.title,
-    description: landing.page.seo_description || landing.page.hero_subheading || undefined,
-    alternates: { canonical: `/${slug}` },
-    openGraph: landing.page.og_image_url ? { images: [landing.page.og_image_url] } : undefined,
-  }
+    description: landing.page.seo_description || landing.page.hero_subheading,
+    path: `/${slug}`,
+    image: landing.page.og_image_url,
+  })
 }
 
 export default async function LandingPage({ params }: Props) {
@@ -58,7 +59,7 @@ export default async function LandingPage({ params }: Props) {
         <PageHeader title={heading} />
         {page.hero_subheading && <p className="mt-4 max-w-2xl text-lg text-neutral-700">{page.hero_subheading}</p>}
         {body && <p className="mt-6 max-w-prose whitespace-pre-line text-neutral-700">{body}</p>}
-        {ctaUrl && page.cta_text && <a href={ctaUrl} className="mt-8 inline-block rounded bg-brand-800 px-5 py-3 text-white">{page.cta_text}</a>}
+        {ctaUrl && page.cta_text && <a href={ctaUrl} className="mt-8 inline-block rounded bg-brand-800 px-5 py-3 text-white dark:bg-brand-600">{page.cta_text}</a>}
       </Container>
     </Section>
   )

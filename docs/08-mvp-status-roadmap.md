@@ -4,6 +4,12 @@
 **MVP target:** November 13, 2026  
 **Evidence reviewed:** repository source and docs, current migration outputs, and the two refreshed exports supplied for this review. No build, test, seed, database, or browser run was performed; statuses below describe inspected implementation, not runtime validation.
 
+## Historical checkpoint (2026-11-20)
+
+This is a historical November 20, 2026 checkpoint for `main` at `2a022dd`. It is not current status. Current status lives in [`plans/PROGRESS.md`](plans/PROGRESS.md) and later records. The sections below preserve the November 6–7 assessment.
+
+For the November 20 merged features, open-PR table, deployment evidence, and recommended next-work list as they stood that day, see [the November 20 PM review](agents/assignments/2026-11-20-pm-state-review.md) and [Project 3](https://github.com/users/aidenkiefer/projects/3). On that date the Data stack, publishing, decided redirects and prayer form/API were merged. GitHub Production deployment `7952342027` succeeded at `2a022dd`; church-domain cutover and production email verification remained separate gates. The November 19 seed was applied; regenerated November 20 SQL was not. Launch date remained owner to confirm; the November 13 target below is historical. Pull request #117 later merged.
+
 ## Executive status
 
 **Snapshot note:** The status table and roadmap below record the codebase as assessed on November 6, 2026. Implementation updates through November 7 are listed under [Progress since assessment](#progress-since-assessment).

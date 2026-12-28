@@ -4,6 +4,7 @@ import { Band } from '@/components/content/Band'
 import { SectionIntro } from '@/components/content/SectionIntro'
 import { ArrowRightIcon, PlayIcon } from '@/components/content/icons'
 import { SITE } from '@/components/content/site-info'
+import { parseYouTubeId, youtubeEmbedUrl } from '@/components/sermons/media'
 
 interface Speaker {
   name: string
@@ -56,7 +57,7 @@ export function LatestSermonSection({ sermon }: { sermon: Sermon | null }) {
               href={SITE.social.youtube}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-white/70 px-6 py-2.5 text-sm font-medium text-white press hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/70 px-6 py-2.5 text-sm font-semibold text-white press hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800"
             >
               Watch on YouTube
             </a>
@@ -66,9 +67,7 @@ export function LatestSermonSection({ sermon }: { sermon: Sermon | null }) {
     )
   }
 
-  const youtubeEmbedUrl = sermon.youtube_url
-    ?.replace('watch?v=', 'embed/')
-    .replace('/embed/embed/', '/embed/')
+  const youtubeVideoId = parseYouTubeId(sermon.youtube_url)
 
   const meta = [
     sermon.speaker?.name,
@@ -80,7 +79,7 @@ export function LatestSermonSection({ sermon }: { sermon: Sermon | null }) {
     <Band tone="navy" prose={false}>
       <div className="reveal grid items-center gap-10 lg:grid-cols-5 lg:gap-14">
         <div className="lg:col-span-2">
-          <p className="mb-3 text-sm font-medium tracking-wide text-accent-400">Latest message</p>
+          <p className="eyebrow mb-4 text-accent-300">Latest message</p>
           <h2 className="font-display text-3xl font-semibold leading-tight text-white md:text-4xl">{sermon.title}</h2>
           {meta.length > 0 ? <p className="mt-3 text-white/70">{meta.join(' · ')}</p> : null}
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -89,7 +88,7 @@ export function LatestSermonSection({ sermon }: { sermon: Sermon | null }) {
             </Button>
             <Link
               href="/sermons"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-white hover:text-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-white hover:text-accent-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-800"
             >
               All messages
               <ArrowRightIcon className="h-4 w-4" />
@@ -98,10 +97,10 @@ export function LatestSermonSection({ sermon }: { sermon: Sermon | null }) {
         </div>
 
         <div className="lg:col-span-3">
-          {youtubeEmbedUrl ? (
+          {youtubeVideoId ? (
             <div className="aspect-video overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
               <iframe
-                src={youtubeEmbedUrl}
+                src={youtubeEmbedUrl(youtubeVideoId)}
                 title={sermon.title}
                 loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

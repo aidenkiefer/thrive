@@ -19,7 +19,7 @@
 - Activation notes were posted to the PR and #118: (1) failed runs leave orphaned `.tar.enc` that pruning never sees, so add an R2 lifecycle rule; (2) the success-heartbeat step fails when `BACKUP_HEARTBEAT_URL` is unset; (3) the DB URL appears in argv on the runner; (4) the `supabase` devDependency now installs on every `npm ci`, including Vercel.
 
 ## Findings worth remembering
-- **Undocumented live write.** The #173 title-entity SQL (`supabase/ops/2026-11-25-decode-title-entities.sql`) was already applied live when QA arrived to run it. The read-only check found 0 rows left (12 sermon titles with `&`, 14 with apostrophes, 1 series: the expected 25 + 1). Nothing records the executor or a rule 3 go. The ledger row added in this PR says so. Rule 3.4 is only as good as its executors.
+- **Live write recorded after the fact.** The owner applied the #173 title-entity SQL (`supabase/ops/2026-11-25-decode-title-entities.sql`) directly earlier on 2026-12-27. QA found 0 rows left (12 sermon titles with `&`, 14 with apostrophes, 1 series: the expected 25 + 1) and added the ledger row once the owner confirmed. When the owner runs a write directly, a one-line note on the PR keeps the ledger current.
 - **Supabase GitHub integration is red on `main`** because MCP `apply_migration` re-stamps versions (8 live versions have no matching repo file). Aligning them naively could switch on automatic production migrations, which bypasses rule 3. Filed #178 with options for the owner.
 - `worktree.sh status` and `prune` print `fatal: cannot change to /tmp/...` for worktrees whose directory was deleted. `git worktree prune` at the end cleans them up. Harmless.
 
@@ -39,7 +39,7 @@
 
 ## Workflow friction
 - Draft PRs that are ready for QA stay drafts (#174 said "left as draft: independent review open"). Suggestion: builders open as draft and mark ready once evidence is posted. QA shouldn't have to infer readiness.
-- No ledger row exists for the #173 apply. Suggestion: whoever runs an `ops/*.sql` file posts the verification result on the PR in the same session, so QA can add the ledger row.
+- The #173 apply had no PR note, so QA spent a round trip working out who ran it. Suggestion: whoever runs an `ops/*.sql` file (owner included) posts the verification result on the PR.
 
 ## Model usage
 - QA ran on the heavy tier, which fits a backup/crypto review. The PROGRESS entry was drafted by `scribe` on Haiku and checked by QA.

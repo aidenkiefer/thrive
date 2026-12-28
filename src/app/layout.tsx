@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Inter } from 'next/font/google'
+import { Fraunces, Inter, Lora, Source_Sans_3 } from 'next/font/google'
 import { Analytics, AnalyticsNoScript } from '@/components/analytics/Analytics'
 import { SiteShell } from '@/components/layout/SiteShell'
 import { themeBootScript } from '@/lib/theme/preferences'
@@ -10,12 +10,28 @@ const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-fraunces',
   display: 'swap',
+  preload: false,
 })
 
 const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
   display: 'swap',
+  preload: false,
+})
+
+const lora = Lora({
+  subsets: ['latin'],
+  variable: '--font-lora',
+  display: 'swap',
+  preload: false,
+})
+
+const sourceSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--font-source-sans-3',
+  display: 'swap',
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -29,9 +45,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#183d59' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const fontVariables = `${fraunces.variable} ${inter.variable} ${lora.variable} ${sourceSans.variable}`
+
   return (
     // The boot script sets the theme class and transition style before hydration.
-    <html lang="en" data-scroll-behavior="smooth" className={`${fraunces.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={fontVariables} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

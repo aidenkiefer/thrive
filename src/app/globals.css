@@ -4,8 +4,17 @@
 
 @layer base {
   :root {
-    --font-inter: 'Inter', system-ui, sans-serif;
-    --font-fraunces: 'Fraunces', Georgia, serif;
+    --font-body: var(--font-inter, system-ui);
+    --font-display: var(--font-fraunces, Georgia);
+  }
+
+  html:has(.public-site-main) {
+    --font-body: var(--font-source-sans-3, system-ui);
+    --font-display: var(--font-lora, Georgia);
+  }
+
+  body:has(#mobile-navigation[open]) {
+    overflow: hidden;
   }
 
   @media (min-width: 1024px) {

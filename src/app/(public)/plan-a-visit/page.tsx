@@ -24,6 +24,7 @@ export default async function PlanAVisitPage() {
     <>
       {/* Source: audit plan-a-visit.md ("Being new isn't easy.") */}
       <PageHero
+        size="compact"
         photo="worship"
         title="Plan your visit"
         lead="Being new isn’t easy. Here’s what to expect, step by step."

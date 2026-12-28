@@ -6,9 +6,28 @@ description: Everything you need to know before your first visit to Thrive Viney
 {/* Source: docs/audit/2026-11/pages/plan-a-visit.md. Replaces earlier copy that carried age bands, photo-ID pickup, on-site parking and a ChurchSuite visitor URL, none of which are in the audit. */}
 
 {/* Source: src/lib/constants/service-times.ts via <ServiceCards />. Pause state comes from the SERVICE_TIMES flags only. */}
-<Band tone="light" prose={false} id="services">
-  <SectionIntro eyebrow="Sunday services" title="Pick a service time" />
+<Band tone="light" prose={false} id="services" className="!py-8 md:!py-12">
+  <SectionIntro title="Sunday service times" />
   <ServiceCards />
+  <div className="mt-4">
+    <p className="text-neutral-700">{SITE.addressLine}</p>
+    <div className="flex flex-wrap gap-x-6">
+      <a
+        href={SITE.mapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-800 underline underline-offset-4 focus-visible:outline dark:focus-visible:outline-accent-300"
+      >
+        Get directions
+      </a>
+      <a
+        href="#have-kids"
+        className="inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-800 underline underline-offset-4 focus-visible:outline dark:focus-visible:outline-accent-300"
+      >
+        Visiting with kids
+      </a>
+    </div>
+  </div>
 </Band>
 
 {/* Source: audit plan-a-visit.md, "5 Steps if you're new to Thrive:" */}

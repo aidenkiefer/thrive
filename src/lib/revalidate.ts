@@ -35,16 +35,16 @@ const PAGES: Record<RevalidateEntity, EntityPages> = {
   landing_page: { admin: ['/admin/landing-pages'], detail: s => `/${s}`, sitemap: true },
   sermon: {
     admin: ['/admin/sermons'], list: ['/sermons', '/sermons/series'], detail: s => `/sermons/${s}`,
-    patterns: ['/sermons/series/[slug]'], home: true, sitemap: true,
+    patterns: ['/(public)/sermons/series/[slug]'], home: true, sitemap: true,
   },
   // The sermon form lists published series and every speaker, so both refresh it too.
   sermon_series: {
     admin: ['/admin/sermon-series', '/admin/sermons'], list: ['/sermons', '/sermons/series'],
-    detail: s => `/sermons/series/${s}`, patterns: ['/sermons/[slug]'], home: true, sitemap: true,
+    detail: s => `/sermons/series/${s}`, patterns: ['/(public)/sermons/[slug]'], home: true, sitemap: true,
   },
   speaker: {
     admin: ['/admin/speakers', '/admin/sermons'], list: ['/sermons', '/sermons/series'],
-    patterns: ['/sermons/[slug]', '/sermons/series/[slug]'], home: true,
+    patterns: ['/(public)/sermons/[slug]', '/(public)/sermons/series/[slug]'], home: true,
   },
   staff: { admin: ['/admin/staff'], list: ['/about/team', '/about'] },
 }

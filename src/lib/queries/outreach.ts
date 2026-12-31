@@ -1,8 +1,9 @@
 import { createClient } from '../supabase/server'
+import { readRow, readRows } from './read'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export interface Outreach {
+interface OutreachRow {
   id: string
   slug: string
   name: string
@@ -18,9 +19,18 @@ export interface Outreach {
   seo_title: string | null
   seo_description: string | null
   og_image_url: string | null
-  published_at: string | null
-  created_at: string
 }
+
+// The type is derived from the list, so removing a column that a page uses fails to compile.
+const OUTREACH_COLUMNS = [
+  'id', 'slug', 'name', 'description', 'short_summary', 'featured_image_url', 'contact_email',
+  'volunteer_signup_url', 'churchsuite_form_url', 'is_ongoing', 'start_date', 'end_date',
+  'seo_title', 'seo_description', 'og_image_url',
+] as const satisfies readonly (keyof OutreachRow)[]
+
+const OUTREACH_SELECT = OUTREACH_COLUMNS.join(',')
+
+export type Outreach = Pick<OutreachRow, (typeof OUTREACH_COLUMNS)[number]>
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
@@ -29,29 +39,27 @@ export interface Outreach {
  * Defaults to 3 results.
  */
 export async function getActiveOutreach(limit: number = 3): Promise<Outreach[]> {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
+  return readRows<Outreach>('outreach', (await createClient())
     .from('outreach')
-    .select('*')
+    .select(OUTREACH_SELECT)
     .not('published_at', 'is', null)
     .order('start_date', { ascending: true, nullsFirst: false })
-    .limit(limit)
-
-  if (error || !data) return []
-  return data as Outreach[]
+    .limit(limit))
 }
 
 export async function getOutreachItems(): Promise<Outreach[]> {
-  const supabase = await createClient()
-  const { data, error } = await supabase.from('outreach').select('*').not('published_at', 'is', null).order('start_date', { ascending: true, nullsFirst: false })
-  if (error || !data) return []
-  return data as Outreach[]
+  return readRows<Outreach>('outreach', (await createClient())
+    .from('outreach')
+    .select(OUTREACH_SELECT)
+    .not('published_at', 'is', null)
+    .order('start_date', { ascending: true, nullsFirst: false }))
 }
 
 export async function getOutreachBySlug(slug: string): Promise<Outreach | null> {
-  const supabase = await createClient()
-  const { data, error } = await supabase.from('outreach').select('*').eq('slug', slug).not('published_at', 'is', null).maybeSingle()
-  if (error || !data) return null
-  return data as Outreach
+  return readRow<Outreach>('outreach', (await createClient())
+    .from('outreach')
+    .select(OUTREACH_SELECT)
+    .eq('slug', slug)
+    .not('published_at', 'is', null)
+    .maybeSingle())
 }

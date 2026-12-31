@@ -14,7 +14,7 @@
 
 - Next 15.5: a fetch with no cache option is not stored at runtime, so the page is the only cache. During `next build` it is stored in `.next/cache`, and a second build with a restored cache prerendered old rows (reproduced). The per-process `x-read-id` header prevents that.
 - `src/app/events/calendar/route.ts` stays dynamic (route handler), so it does not freeze.
-- `revalidatePath('/sermons/series/[slug]', 'page')` in `revalidate.ts` does not match routes inside the `(public)` group. Harmless while those pages are per-request; up to 60s stale once #190 lands. Ops request in the PR.
+- `revalidatePath('/sermons/series/[slug]', 'page')` in `revalidate.ts` does not match routes inside the `(public)` group. Harmless while those pages are per-request; up to 60s stale once #190 lands. Fixed here (coordinator confirmed the file is Data-owned), with a test that every pattern names a real file under `src/app`.
 - Local `next start` under WSL can miss a refresh when the host clock steps, because Next compares two clocks. Refresh checks used a preload that pins `Date.now` to the monotonic clock.
 
 ## Verification

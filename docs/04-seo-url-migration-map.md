@@ -15,7 +15,7 @@ Redirects are configured in `next.config.ts` → `redirects()`.
 | `/sermons/` | `/sermons` | same-path | — | Verify slug parity during export |
 | `/sermons/[slug]/` | `/sermons/[slug]` | same-path | — | Verify slug parity during export |
 | `/events/` | `/events` | same-path | — | Same path |
-| `/upcoming-events/` | `/events` | implemented | High | MEC index; 301, same rule serves the trailing-slash form |
+| `/upcoming-events/` | `/events` | implemented | High | MEC index; permanent (308 from Next.js), same rule serves the trailing-slash form |
 | `/upcoming-events/[slug]/` | `/events/[slug]` | implemented | High | MEC prefix change — all ~62 events |
 | `/groups/` | `/groups` | same-path | — | Same path |
 | `/kids/` | `/kids-youth` | implemented | High | Path change |

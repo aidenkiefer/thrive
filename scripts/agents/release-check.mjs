@@ -7,10 +7,20 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const MAX_BODY = 2_000_000
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
-/** Compare rendered text, not raw HTML: React escapes & < > " ' in page markup. */
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
+  lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', copy: '\u00a9', middot: '\u00b7', bull: '\u2022',
+}
+/**
+ * Visible text only: head, script, style and comments are removed first (a Next.js page embeds its data and
+ * title in script and head, so a page that rendered empty would still "contain" the text). Entities such as
+ * &amp; and &#x27; are decoded because React escapes them.
+ */
 export function normalizeText(html) {
   return html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<head\b[\s\S]*?<\/head\s*>/gi, ' ')
+    .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
       if (code[0] === '#') {
@@ -20,6 +30,34 @@ export function normalizeText(html) {
       return ENTITIES[code.toLowerCase()] ?? match
     })
     .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const isPath = v => typeof v === 'string' && v.startsWith('/') && !v.startsWith('//')
+const isPosInt = v => Number.isInteger(v) && v > 0
+/** Returns an error message for an unusable configuration, or '' when valid. Never echoes values. */
+export function validateConfig(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return 'config must be an object'
+  const allowed = ['pages', 'content', 'sitemapFloors', 'redirects', 'robots', 'giving', 'adminLogin']
+  if (Object.keys(config).some(k => !allowed.includes(k))) return 'unknown top-level key'
+  if (!Array.isArray(config.pages) || !config.pages.length || !config.pages.every(isPath)) return 'pages must be a non-empty list of paths'
+  if (!config.pages.includes('/')) return 'pages must include "/"'
+  if (!Array.isArray(config.content) || config.content.length < 2) return 'content needs entries for the home page, the events list, an event and a sermon'
+  for (const item of config.content) {
+    if (!item || !isPath(item.path) || typeof item.contains !== 'string' || !normalizeText(item.contains)) return 'each content entry needs a path and non-empty contains text'
+    if (/REPLACE/.test(item.contains) || /REPLACE/.test(item.path)) return 'content entry still has placeholder text'
+  }
+  const floors = config.sitemapFloors
+  if (!floors || typeof floors !== 'object' || Array.isArray(floors)) return 'sitemapFloors is required'
+  for (const type of ['static', 'events', 'sermons']) if (!isPosInt(floors[type])) return `sitemapFloors.${type} must be a positive integer`
+  for (const [type, floor] of Object.entries(floors)) {
+    if (!['static', 'events', 'sermons', 'series', 'groups', 'outreach', 'ministries'].includes(type) || !Number.isInteger(floor) || floor < 0) return 'sitemapFloors has an unknown type or a non-integer floor'
+  }
+  if (!Array.isArray(config.redirects) || !config.redirects.every(r => r && isPath(r.from) && typeof r.to === 'string' && r.to.startsWith('/') && (r.status === undefined || (Array.isArray(r.status) && r.status.every(Number.isInteger))))) return 'redirects must be a list of {from, to}'
+  if (config.robots !== undefined && !(config.robots && Array.isArray(config.robots.contains) && config.robots.contains.every(t => typeof t === 'string' && t.length))) return 'robots.contains must be a list of non-empty strings'
+  if (config.giving !== undefined && !(config.giving && isPath(config.giving.path) && typeof config.giving.contains === 'string' && config.giving.contains.length)) return 'giving needs a path and non-empty contains'
+  if (config.adminLogin !== undefined && typeof config.adminLogin !== 'boolean') return 'adminLogin must be true or false'
+  return ''
 }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
@@ -50,6 +88,7 @@ async function request(base, path, { timeoutMs, wantBody }) {
 
 export function classifySitemapPath(pathname) {
   const clean = pathname.replace(/\/$/, '')
+  if (clean === '/sermons/series') return 'static'
   if (/^\/events\/[^/]+$/.test(clean)) return 'events'
   if (/^\/sermons\/series\/[^/]+$/.test(clean)) return 'series'
   if (/^\/sermons\/[^/]+$/.test(clean)) return 'sermons'
@@ -165,6 +204,8 @@ async function main(argv) {
     base = new URL(baseArg).toString()
     if (!/^https?:$/.test(new URL(base).protocol)) throw new Error('scheme')
     config = JSON.parse(readFileSync(configPath, 'utf8'))
+    const problem = validateConfig(config)
+    if (problem) { console.error(`Configuration problem: ${problem}`); return 2 }
   } catch {
     console.error('Usage: release-check.mjs <http(s)-base-url> <config.json> [--timeout-ms N] [--delay-ms N]')
     return 2

@@ -6,7 +6,7 @@
     { "path": "/events/REPLACE-WITH-PUBLISHED-EVENT-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" },
     { "path": "/sermons/REPLACE-WITH-PUBLISHED-SERMON-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" }
   ],
-  "sitemapFloors": { "static": 13, "events": 1, "sermons": 1, "series": 1, "groups": 1 },
+  "sitemapFloors": { "static": 13, "events": 60, "sermons": 100, "series": 20, "groups": 3 },
   "redirects": [
     { "from": "/upcoming-events", "to": "/events" },
     { "from": "/im-new", "to": "/plan-a-visit" },

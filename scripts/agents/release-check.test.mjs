@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import http from 'node:http'
-import { exitCode, formatReport, normalizeText, runChecks } from './release-check.mjs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { classifySitemapPath, exitCode, formatReport, normalizeText, runChecks, validateConfig } from './release-check.mjs'
 
 const servers = []
 afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise(r => s.close(r)))) })
@@ -82,5 +86,60 @@ describe('release-check', () => {
     const { outcome } = await run((req, res) => req.url === '/' ? (res.writeHead(401), res.end()) : healthy(req, res))
     expect(exitCode(outcome)).toBe(1)
     expect(outcome.blocked).toBe(false)
+  })
+})
+
+const validConfig = () => ({
+  pages: ['/'],
+  content: [{ path: '/', contains: 'Welcome' }, { path: '/events', contains: 'Event' }],
+  sitemapFloors: { static: 13, events: 1, sermons: 1 },
+  redirects: [],
+})
+
+describe('normalizeText', () => {
+  it('ignores head, script, style and comments so an empty page cannot match', () => {
+    const html = '<html><head><title>Known Event</title></head><body><script>{"title":"Known Event"}</script><style>.Known Event{}</style><!-- Known Event --><main></main></body></html>'
+    expect(normalizeText(html)).not.toContain('Known Event')
+    expect(normalizeText('<h1>Caf&eacute; &ndash; Night &amp; Day</h1>')).toContain('Night & Day')
+    expect(normalizeText('<p>A &ndash; B &rsquo;s</p>')).toContain('A \u2013 B \u2019s')
+  })
+})
+
+describe('classifySitemapPath', () => {
+  it('counts /sermons/series as a static route, not a sermon', () => {
+    expect(classifySitemapPath('/sermons/series')).toBe('static')
+    expect(classifySitemapPath('/sermons/series/renovate-us')).toBe('series')
+    expect(classifySitemapPath('/sermons/one')).toBe('sermons')
+  })
+})
+
+describe('validateConfig', () => {
+  it('accepts a complete configuration', () => expect(validateConfig(validConfig())).toBe(''))
+  it.each([
+    ['empty object', () => ({})],
+    ['wrong type', () => []],
+    ['empty contains', c => { c.content[0].contains = '   '; return c }],
+    ['placeholder text', c => { c.content[0].contains = 'REPLACE WITH A TITLE'; return c }],
+    ['missing static floor', c => { delete c.sitemapFloors.static; return c }],
+    ['non-numeric floor', c => { c.sitemapFloors.events = '5'; return c }],
+    ['pages not a list', c => { c.pages = '/'; return c }],
+    ['unknown key', c => { c.extra = 1; return c }],
+    ['too few content entries', c => { c.content = []; return c }],
+  ])('rejects %s', (_name, mutate) => expect(validateConfig(mutate(validConfig()))).not.toBe(''))
+})
+
+describe('command line', () => {
+  it('exits 2 for an empty, malformed or wrong-typed configuration and unusable base URL', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rc-'))
+    try {
+      const run = (base, content) => {
+        const file = join(dir, 'c.json'); writeFileSync(file, content)
+        try { execFileSync('node', ['scripts/agents/release-check.mjs', base, file], { stdio: 'pipe' }); return 0 } catch (e) { return e.status }
+      }
+      expect(run('http://127.0.0.1:9', '{}')).toBe(2)
+      expect(run('http://127.0.0.1:9', '{"pages": "x"}')).toBe(2)
+      expect(run('http://127.0.0.1:9', 'not json')).toBe(2)
+      expect(run('ftp://example.test', JSON.stringify(validConfig()))).toBe(2)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 })

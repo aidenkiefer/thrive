@@ -8,7 +8,7 @@
 -- The delta file can be applied again afterwards.
 --
 -- A row changed since the delta aborts everything, naming the row. That
--- includes the owner-entered RSVP lines in the two event descriptions. After
+-- includes the owner-entered contact lines in three descriptions. After
 -- deciding to leave a named row as it is, list its slug, comma-separated, in
 -- the thrive.delta_skip line below; the skipped row (and, for a recurring
 -- event, its dates) keeps its current values.
@@ -320,6 +320,9 @@ begin
     select id into v_id from public.recurring_events where slug = p->>'slug' for update;
     v_lo := (p->>'first')::timestamp at time zone 'America/Chicago';
     v_hi := ((p->>'last')::timestamp + interval '1 day') at time zone 'America/Chicago';
+    -- Lock the window before counting: a staff edit that commits while this waits must be seen below.
+    perform 1 from public.event_occurrences
+      where recurring_event_id = v_id and start_datetime >= v_lo and start_datetime < v_hi order by id for update;
     with planned as (
       select (d::date + (p->>'start')::time) at time zone 'America/Chicago' as s,
              (d::date + (p->>'end')::time) at time zone 'America/Chicago' as f

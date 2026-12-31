@@ -17,6 +17,14 @@
 5. Owner or QA opens one published sermon and one published event using approved slugs on the isolated application. Record status and whether expected public content renders. Keep outbound delivery disabled. Record recovery completion only after the agreed checks pass.
 6. Compare the age of the recovery point at the simulated incident with the RPO. Compare elapsed recovery time with the RTO. Record exceptions, responsible role and retest date. Owner confirms target disposition and retention of private copies. A production restore requires separate issue approval, backup confirmation, Data execution and a ledger entry under the [live policy](supabase-live-project.md).
 
+## Offline fixture result (not the real drill)
+
+On 2026-12-30 the offline rehearsal in [backups.md](backups.md) restored a 61 KB synthetic snapshot into an empty local PostgreSQL 17 in about 0.1 to 0.2 seconds, with the full encrypt, upload, verify and decrypt chain under 0.3 seconds, and 45 of 45 comparison and failure checks passed. **OFFLINE FIXTURE:** it uses no real data, no Supabase export and no R2, so it is not an RPO or RTO. Leave the RPO and RTO fields below blank until the real drill runs.
+
+## What this drill does not cover
+
+A database dump does not contain Storage object bytes, Google form responses, Vercel environment variables or Supabase Auth settings. Recover each from its own source (see backups.md) and record them as separate lines.
+
 ## Drill record
 
 Publish only roles, timestamps, aggregates and outcomes. Keep database identifiers, connection details, account information, backup files and screenshots containing private data out of tickets and logs.
@@ -33,4 +41,6 @@ Publish only roles, timestamps, aggregates and outcomes. Keep database identifie
 | Export reconciliation tracked separately under #101 | ____ |
 | RLS, contact privileges and Storage verification | ____ |
 | Published sermon / event route check | ____ / ____ |
+| Measured restore time on the real snapshot (size ____ MB) | ____ |
+| Storage objects, Google form responses, Vercel env names, Auth settings recovered separately | ____ |
 | Result, exceptions, follow-up role, retest date and target disposition | Unrun / ____ |

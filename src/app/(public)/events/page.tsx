@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { unstable_cache } from 'next/cache'
 import type { Metadata } from 'next'
 import { getUpcomingEvents } from '@/lib/queries'
 import { EventCard } from '@/components/events/EventCard'
@@ -7,6 +8,9 @@ import { Band, PageHero, PendingNote, SITE, safely } from '@/components/content'
 import { pageMetadata } from '@/components/seo/metadata'
 
 export const revalidate = 60
+
+// This page reads searchParams, so it renders per request. Cache the read so a visit is not a DB query.
+const loadUpcoming = unstable_cache(() => getUpcomingEvents(), ['events-upcoming'], { revalidate: 60 })
 export const metadata: Metadata = pageMetadata({
   title: 'Events',
   description: 'Upcoming events at Thrive Vineyard Church.',
@@ -20,7 +24,7 @@ const control =
 
 export default async function EventsPage({ searchParams }: Props) {
   const [{ oneTime, occurrences }, params] = await Promise.all([
-    safely('events:upcoming', () => getUpcomingEvents(), { oneTime: [], occurrences: [] }),
+    safely('events:upcoming', loadUpcoming, { oneTime: [], occurrences: [] }),
     searchParams,
   ])
   const allEvents = [

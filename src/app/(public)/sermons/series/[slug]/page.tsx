@@ -10,6 +10,11 @@ import { pageMetadata } from '@/components/seo/metadata'
 
 export const revalidate = 60
 
+// Empty list opts the dynamic segment into on-demand ISR: no DB read at build, each slug cached after its first request.
+export function generateStaticParams() {
+  return []
+}
+
 interface Props { params: Promise<{ slug: string }> }
 
 const loadAllSeries = cache(() => safely<SermonSeries[]>('sermons:series-all', () => getSermonSeries(), []))

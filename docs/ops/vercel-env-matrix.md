@@ -2,9 +2,9 @@
 
 Until launch, every database-connected Preview uses the production Supabase project. The owner manages Vercel settings. These are proposed scopes. Each unchecked box needs owner verification in the dashboard.
 
-**QA only** means a Preview override restricted to `cursor/qa-preview-candidate`. **Either** means supply one public key name. **Off** means leave that scope empty by default. Local development can use owner-approved isolated fixtures. **Workflow** denotes owner-managed CI inputs referenced through GitHub Actions secrets. Their values have not been inspected. Feature labels apply when the corresponding feature is deployed. The pending #15 change removes both legacy credentials. Mail rows cover the pending #15/#18 stack and the limiter row covers pending #23.
+**QA only** means a Preview override restricted to `cursor/qa-preview-candidate`. **Either** means supply one public key name. **Off** means leave that scope empty by default. Local development can use owner-approved isolated fixtures. **Workflow** denotes owner-managed CI inputs referenced through GitHub Actions secrets. Their values have not been inspected. Feature labels apply when the corresponding feature is deployed. Mail rows cover the pending #15/#18 stack and the limiter row covers pending #23.
 
-**Yes** means required for the current deployment. **All** covers every Preview branch. **Auto** denotes provider-supplied classification. **Set** denotes a workflow-defined setting. **Admin**, **Auth**, **Mail** and **Limiter** mean required for the named feature. **Legacy** applies only before #15 lands. **Optional** enables additional recipients when needed.
+**Yes** means required for the current deployment. **All** covers every Preview branch. **Auto** denotes provider-supplied classification. **Set** denotes a workflow-defined setting. **Admin**, **Auth**, **Mail** and **Limiter** mean required for the named feature. **Optional** enables additional recipients when needed.
 
 | Variable | Purpose | Exposure | Production | Preview | Development | CI | If missing | Owner checked |
 |---|---|---|---|---|---|---|---|---|
@@ -14,20 +14,21 @@ Until launch, every database-connected Preview uses the production Supabase proj
 | `SUPABASE_SERVICE_ROLE_KEY` | Privileged admin and seed access | Server | Admin | QA only | Off | Off | Admin database operations unavailable. | ☐ |
 | `NEXTAUTH_SECRET` | Session signing and admin route protection | Server | Yes | QA only | Off | Workflow | Admin authentication fails closed. | ☐ |
 | `NEXTAUTH_URL` | Canonical origin for NextAuth callbacks | Server | Auth | QA only | Off | Workflow | Set the approved branch-domain origin for QA. If unset, NextAuth relies on framework detection. | ☐ |
-| `ADMIN_EMAIL` | Legacy shared login identity | Server | Legacy | QA only | Off | Off | Legacy credentials login unavailable. | ☐ |
-| `ADMIN_PASSWORD_SCRYPT` | Legacy shared login password verifier | Server | Legacy | QA only | Off | Off | Legacy credentials login unavailable. | ☐ |
 | `VERCEL_ENV` | Provider deployment classification | System | Auto | Auto | Auto¹ | Off | Application follows its non-production paths. | ☐ |
 | `NEXT_TELEMETRY_DISABLED` | Next.js telemetry control | Build | Off | Off | Off | Set | Framework telemetry policy defaults apply. | ☐ |
 | `FORMS_MAIL_TRANSPORT` | Select form delivery adapter (#18) | Server | Mail | QA only | Off | Off | Explicit delivery transport unconfigured. | ☐ |
 | `RESEND_API_KEY` | Authenticate form mail delivery (#18) | Server | Mail | QA only | Off | Off | Resend delivery unavailable. | ☐ |
 | `FORMS_MAIL_FROM` | Verified form sender (#18) | Server | Mail | QA only | Off | Off | Verified sender unconfigured. | ☐ |
 | `FORMS_DEFAULT_RECIPIENT` | Default form inbox (#18) | Server | Mail | QA only | Off | Off | Default routing unconfigured. | ☐ |
+| `FORMS_PRAYER_RECIPIENT` | Prayer form inbox (`src/lib/forms/registry.ts`); may be the same address as the default recipient | Server | Mail | QA only | Off | Off | Prayer requests return HTTP 503 until set. | ☐ |
 | `FORMS_FEEDBACK_EXTRA_RECIPIENTS` | Additional feedback recipients (#18) | Server | Optional | QA only | Off | Off | No additional configured recipients. | ☐ |
 | `RATE_LIMIT_HASH_SECRET` | Limiter and identity hashing (#23) | Server | Limiter | QA only | Off | Off | Feedback and staff endpoints fail closed with HTTP 503. Verify on the candidate. | ☐ |
 | `GOOGLE_CLIENT_ID` | Unused example OAuth identifier | Server | Off | Off | Off | Off | No implemented consumer. | ☐ |
 | `GOOGLE_CLIENT_SECRET` | Unused example OAuth secret | Server | Off | Off | Off | Off | No implemented consumer. | ☐ |
 
 ¹ Vercel supplies system variables when enabled in the deployment context. A plain local shell may omit them. Public-prefixed variables are inlined into browser code at build. Keep privileged credentials server-only. On generic Preview branches, missing admin or mail credentials intentionally limit feature checks. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+Legacy `ADMIN_EMAIL` and `ADMIN_PASSWORD_SCRYPT` rows were removed on 2026-12-30: no code under `src/`, `scripts/` or CI reads them. Names-only code check on the same date: every other environment name read by application code appears above. Names used only by operator scripts and the inert backup workflow template (the `SEED_*`, `THRIVE_BACKUP_*`, `R2_*`, `AWS_*`, `PG*` and `SUPABASE_BACKUP_DB_URL` names) are not Vercel runtime settings and stay out of the dashboard.
 
 ## Runtime behavior
 

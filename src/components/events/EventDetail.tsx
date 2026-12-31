@@ -53,7 +53,10 @@ export function EventDetail({
   // A form URL was intended when the field is non-empty, even if it's not yet a
   // valid responder link (the panel then shows a pending state).
   const hasIntendedForm = typeof churchsuiteFormUrl === 'string' && churchsuiteFormUrl.trim().length > 0
-  const showSignup = !isPast && (hasIntendedForm || Boolean(moreUrl))
+  // A recurring event with no upcoming occurrence has nothing to sign up for yet; a stale
+  // form link would otherwise keep inviting signups for dates that already happened.
+  const noUpcomingDate = !startDatetime && !nextOccurrenceStart && Boolean(recurrenceDescription)
+  const showSignup = !isPast && !noUpcomingDate && (hasIntendedForm || Boolean(moreUrl))
 
   return (
     <article className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,1fr)] lg:items-start">
@@ -96,6 +99,11 @@ export function EventDetail({
           {isPast && (
             <p className="mt-6 border-t border-neutral-200 pt-5 text-sm text-neutral-600">
               This event has already taken place.
+            </p>
+          )}
+          {noUpcomingDate && (hasIntendedForm || Boolean(moreUrl)) && (
+            <p className="mt-6 border-t border-neutral-200 pt-5 text-sm text-neutral-600">
+              No upcoming date is scheduled right now. Check back soon.
             </p>
           )}
           {showSignup && (

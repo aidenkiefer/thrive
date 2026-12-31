@@ -13,6 +13,13 @@ export const metadata: Metadata = pageMetadata({
   path: '/events',
 })
 
+// Group by the church's calendar month (America/Chicago), not the UTC month of the instant.
+const monthFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit' })
+const monthKey = (iso: string) => {
+  const parts = monthFormat.formatToParts(new Date(iso))
+  return `${parts.find(p => p.type === 'year')?.value}-${parts.find(p => p.type === 'month')?.value}`
+}
+
 type Props = { searchParams: Promise<{ month?: string; view?: string }> }
 
 const control =
@@ -34,9 +41,9 @@ export default async function EventsPage({ searchParams }: Props) {
       category: o.recurring_event.category, location: o.location ?? o.recurring_event.location,
     })),
   ].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-  const availableMonths = [...new Set(allEvents.map(event => event.date.slice(0, 7)))].sort()
+  const availableMonths = [...new Set(allEvents.map(event => monthKey(event.date)))].sort()
   const selectedMonth = availableMonths.includes(params.month || '') ? params.month : ''
-  const events = selectedMonth ? allEvents.filter(event => event.date.slice(0, 7) === selectedMonth) : allEvents
+  const events = selectedMonth ? allEvents.filter(event => monthKey(event.date) === selectedMonth) : allEvents
   const listView = params.view === 'list'
   const hasEvents = allEvents.length > 0
 

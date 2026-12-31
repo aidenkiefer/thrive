@@ -7,12 +7,18 @@ import { pageMetadata } from '@/components/seo/metadata'
 import { isReservedSlug } from '@/lib/reserved-slugs'
 
 export const revalidate = 60
+
+// Empty list opts the dynamic segment into on-demand ISR: no DB read at build, each slug cached after its first request.
+export function generateStaticParams() {
+  return []
+}
 type Props = { params: Promise<{ slug: string }> }
 
 async function getLanding(slug: string) {
   if (isReservedSlug(slug)) return null
   const db = await createClient()
-  const { data: rawPage } = await db.from('landing_pages').select('*').eq('slug', slug).not('published_at', 'is', null).maybeSingle()
+  const { data: rawPage, error: pageError } = await db.from('landing_pages').select('*').eq('slug', slug).not('published_at', 'is', null).maybeSingle()
+  if (pageError && pageError.code !== 'PGRST116') throw pageError
   const data = rawPage as unknown as {
     linked_entity_type: string | null; linked_entity_id: string | null; slug: string;
     seo_title: string | null; hero_heading: string | null; title: string;
@@ -26,6 +32,7 @@ async function getLanding(slug: string) {
   let entity: Record<string, unknown> | null = null
   if (table && data.linked_entity_id) {
     const result = await db.from(table).select('*').eq('id', data.linked_entity_id).not('published_at', 'is', null).maybeSingle()
+    if (result.error && result.error.code !== 'PGRST116') throw result.error
     entity = result.data as unknown as Record<string, unknown> | null
   }
   return { page: data, entity }

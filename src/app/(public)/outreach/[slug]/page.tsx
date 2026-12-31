@@ -11,6 +11,11 @@ import { Band, PageHero, safely } from '@/components/content'
 import { pageMetadata } from '@/components/seo/metadata'
 
 export const revalidate = 60
+
+// Empty list opts the dynamic segment into on-demand ISR: no DB read at build, each slug cached after its first request.
+export function generateStaticParams() {
+  return []
+}
 type Props = { params: Promise<{ slug: string }> }
 
 const loadOutreach = cache((slug: string) => safely<Outreach | null>(`outreach:${slug}`, () => getOutreachBySlug(slug), null))

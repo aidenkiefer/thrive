@@ -12,6 +12,11 @@ import { parseYouTubeId } from '@/components/sermons/media'
 
 export const revalidate = 60
 
+// Empty list opts the dynamic segment into on-demand ISR: no DB read at build, each slug cached after its first request.
+export function generateStaticParams() {
+  return []
+}
+
 interface Props { params: Promise<{ slug: string }> }
 
 const loadSermon = cache((slug: string) =>

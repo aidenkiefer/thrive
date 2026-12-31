@@ -12,6 +12,11 @@ import { pageMetadata } from '@/components/seo/metadata'
 
 export const revalidate = 60
 
+// Empty list opts the dynamic segment into on-demand ISR: no DB read at build, each slug cached after its first request.
+export function generateStaticParams() {
+  return []
+}
+
 interface Props { params: Promise<{ slug: string }> }
 
 const emptyEvent = { event: null, type: null, nextOccurrence: null } as Awaited<ReturnType<typeof getEventBySlug>>

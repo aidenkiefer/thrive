@@ -1,0 +1,40 @@
+# INERT TEMPLATE: GitHub ignores .example. Manual dispatch only; no schedule and no alert route.
+# Rename to release-check.yml only after the owner picks a provider, recipients and budget (#72).
+name: Release check
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Site base URL to check (http or https; use https for any real site)
+        required: true
+        type: string
+      config_path:
+        description: Check configuration in the repository
+        required: false
+        default: scripts/agents/release-check.config.json
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thrive-release-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Run release check
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          CONFIG_PATH: ${{ inputs.config_path }}
+        run: node scripts/agents/release-check.mjs "$BASE_URL" "$CONFIG_PATH"

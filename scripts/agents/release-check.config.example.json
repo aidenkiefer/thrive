@@ -1,0 +1,18 @@
+{
+  "pages": ["/", "/plan-a-visit", "/sermons", "/events", "/groups", "/outreach", "/about", "/give", "/get-connected", "/thrive-flames"],
+  "content": [
+    { "path": "/", "contains": "REPLACE WITH TEXT THAT ONLY RENDERS WHEN HOME DATA LOADS" },
+    { "path": "/events", "contains": "REPLACE WITH A PUBLISHED EVENT TITLE" },
+    { "path": "/events/REPLACE-WITH-PUBLISHED-EVENT-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" },
+    { "path": "/sermons/REPLACE-WITH-PUBLISHED-SERMON-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" }
+  ],
+  "sitemapFloors": { "static": 13, "events": 60, "sermons": 100, "series": 20, "groups": 3 },
+  "redirects": [
+    { "from": "/upcoming-events", "to": "/events" },
+    { "from": "/im-new", "to": "/plan-a-visit" },
+    { "from": "/teaching", "to": "/sermons" }
+  ],
+  "robots": { "contains": ["Disallow: /admin/", "Sitemap:"] },
+  "giving": { "path": "/give", "contains": "churchsuite.com" },
+  "adminLogin": true
+}

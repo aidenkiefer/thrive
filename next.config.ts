@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/im-new', destination: '/plan-a-visit', permanent: true },
       { source: '/teaching', destination: '/sermons', permanent: true },
+      { source: '/upcoming-events', destination: '/events', permanent: true },
       { source: '/upcoming-events/:slug', destination: '/events/:slug', permanent: true },
       { source: '/kids', destination: '/kids-youth', permanent: true },
       { source: '/prayer', destination: '/get-connected#prayer', statusCode: 302 },

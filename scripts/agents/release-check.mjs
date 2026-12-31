@@ -7,6 +7,20 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const MAX_BODY = 2_000_000
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+/** Compare rendered text, not raw HTML: React escapes & < > " ' in page markup. */
+export function normalizeText(html) {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
+      if (code[0] === '#') {
+        const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+        return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : match
+      }
+      return ENTITIES[code.toLowerCase()] ?? match
+    })
+    .replace(/\s+/g, ' ')
+}
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 /** Vercel deployment protection answers 401, or redirects to a vercel.com SSO page. */
@@ -73,7 +87,7 @@ export async function runChecks(base, config, { timeoutMs = 10_000, delayMs = 25
     const name = `content ${item.path}`
     const res = await get(name, item.path, true)
     if (res) {
-      const found = res.status === 200 && res.body.includes(item.contains)
+      const found = res.status === 200 && normalizeText(res.body).includes(normalizeText(item.contains))
       add(name, found, res.status !== 200 ? String(res.status) : found ? 'expected text present' : 'expected text missing (page may render empty)')
     }
   }

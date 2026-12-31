@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import http from 'node:http'
-import { exitCode, formatReport, runChecks } from './release-check.mjs'
+import { exitCode, formatReport, normalizeText, runChecks } from './release-check.mjs'
 
 const servers = []
 afterEach(async () => { await Promise.all(servers.splice(0).map(s => new Promise(r => s.close(r)))) })
@@ -44,6 +44,12 @@ describe('release-check', () => {
     const { base, outcome } = await run(healthy)
     expect(exitCode(outcome)).toBe(0)
     expect(formatReport(base, outcome)).not.toContain('Known Event')
+  })
+  it('matches titles containing escaped characters', async () => {
+    const base = await serve((req, res) => req.url === '/events/e1' ? (res.writeHead(200), res.end('<h1>Known &amp; Event&#x27;s <b>Night</b></h1>')) : healthy(req, res))
+    const outcome = await runChecks(base, { content: [{ path: '/events/e1', contains: "Known & Event's Night" }] }, { delayMs: 0, timeoutMs: 1000 })
+    expect(exitCode(outcome)).toBe(0)
+    expect(normalizeText('a &amp;lt; b')).toBe('a &lt; b')
   })
   it('fails on a 500', async () => {
     const { outcome } = await run((req, res) => req.url === '/' ? (res.writeHead(500), res.end('boom')) : healthy(req, res))

@@ -1,6 +1,8 @@
 {
   "pages": ["/", "/plan-a-visit", "/sermons", "/events", "/groups", "/outreach", "/about", "/give", "/get-connected", "/thrive-flames"],
   "content": [
+    { "path": "/", "contains": "REPLACE WITH TEXT THAT ONLY RENDERS WHEN HOME DATA LOADS" },
+    { "path": "/events", "contains": "REPLACE WITH A PUBLISHED EVENT TITLE" },
     { "path": "/events/REPLACE-WITH-PUBLISHED-EVENT-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" },
     { "path": "/sermons/REPLACE-WITH-PUBLISHED-SERMON-SLUG", "contains": "REPLACE WITH ITS PUBLISHED TITLE" }
   ],

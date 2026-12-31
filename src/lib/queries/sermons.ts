@@ -1,44 +1,28 @@
 import { createClient } from '../supabase/server'
 import { decodeHtmlEntities } from '../text/decode-entities'
+import { readRow, readRows } from './read'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export interface Speaker {
-  id: string
+interface SpeakerRow {
   slug: string
   name: string
-  title: string | null
-  bio: string | null
-  photo_url: string | null
-  created_at: string
 }
 
-/** Public speaker columns. `email` is not readable with the anon key (supabase/README.md, column privacy). */
-const SPEAKER_COLUMNS = 'id,slug,name,title,bio,photo_url,created_at'
-
-export interface SermonSeries {
+interface SermonSeriesRow {
   id: string
   slug: string
   title: string
   description: string | null
   thumbnail_url: string | null
-  start_date: string | null
-  end_date: string | null
-  seo_title: string | null
-  seo_description: string | null
   og_image_url: string | null
-  published_at: string | null
-  created_at: string
-  sermon_count?: number
 }
 
-export interface Sermon {
+interface SermonRow {
   id: string
   slug: string
   title: string
   description: string | null
-  speaker_id: string | null
-  series_id: string | null
   scripture_references: string[] | null
   audio_url: string | null
   video_url: string | null
@@ -46,17 +30,39 @@ export interface Sermon {
   thumbnail_url: string | null
   duration_seconds: number | null
   preached_at: string | null
-  location: string | null
   topics: string[] | null
-  service_type: string | null
   seo_title: string | null
   seo_description: string | null
   og_image_url: string | null
-  published_at: string | null
-  created_at: string
-  speaker: Speaker | null
-  series: SermonSeries | null
 }
+
+// Types are derived from these lists, so removing a column that a page uses fails to compile.
+// Speaker `email` is not readable with the anon key (supabase/README.md, column privacy).
+const SPEAKER_COLUMNS = ['slug', 'name'] as const satisfies readonly (keyof SpeakerRow)[]
+const SERIES_LABEL_COLUMNS = ['slug', 'title'] as const satisfies readonly (keyof SermonSeriesRow)[]
+const SERIES_COLUMNS = [
+  'id', 'slug', 'title', 'description', 'thumbnail_url', 'og_image_url',
+] as const satisfies readonly (keyof SermonSeriesRow)[]
+const LATEST_SERMON_COLUMNS = [
+  'slug', 'title', 'preached_at', 'youtube_url',
+] as const satisfies readonly (keyof SermonRow)[]
+const SERMON_COLUMNS = [
+  'id', 'slug', 'title', 'description', 'scripture_references', 'audio_url', 'video_url', 'youtube_url',
+  'thumbnail_url', 'duration_seconds', 'preached_at', 'topics', 'seo_title', 'seo_description', 'og_image_url',
+] as const satisfies readonly (keyof SermonRow)[]
+
+const SERMON_JOINS = `speaker:speakers(${SPEAKER_COLUMNS.join(',')}),series:sermon_series(${SERIES_LABEL_COLUMNS.join(',')})`
+const SERMON_SELECT = `${SERMON_COLUMNS.join(',')},${SERMON_JOINS}`
+
+interface SermonJoins {
+  speaker: Pick<SpeakerRow, (typeof SPEAKER_COLUMNS)[number]> | null
+  series: Pick<SermonSeriesRow, (typeof SERIES_LABEL_COLUMNS)[number]> | null
+}
+
+export type SermonSeries = Pick<SermonSeriesRow, (typeof SERIES_COLUMNS)[number]>
+export type Sermon = Pick<SermonRow, (typeof SERMON_COLUMNS)[number]> & SermonJoins
+/** The homepage's latest message. */
+export type LatestSermon = Pick<SermonRow, (typeof LATEST_SERMON_COLUMNS)[number]> & SermonJoins
 
 // ─── Display-text cleanup ─────────────────────────────────────────────────────
 //
@@ -70,19 +76,24 @@ function decodeSeries(series: SermonSeries): SermonSeries {
     ...series,
     title: decodeHtmlEntities(series.title),
     description: decodeHtmlEntities(series.description),
-    seo_title: decodeHtmlEntities(series.seo_title),
-    seo_description: decodeHtmlEntities(series.seo_description),
+  }
+}
+
+/** Decodes the titles of a sermon and its series label. */
+function decodeTitles<T extends LatestSermon>(sermon: T): T {
+  return {
+    ...sermon,
+    title: decodeHtmlEntities(sermon.title),
+    series: sermon.series && { ...sermon.series, title: decodeHtmlEntities(sermon.series.title) },
   }
 }
 
 function decodeSermon(sermon: Sermon): Sermon {
   return {
-    ...sermon,
-    title: decodeHtmlEntities(sermon.title),
+    ...decodeTitles(sermon),
     description: decodeHtmlEntities(sermon.description),
     seo_title: decodeHtmlEntities(sermon.seo_title),
     seo_description: decodeHtmlEntities(sermon.seo_description),
-    series: sermon.series ? decodeSeries(sermon.series) : sermon.series,
   }
 }
 
@@ -91,19 +102,16 @@ function decodeSermon(sermon: Sermon): Sermon {
 /**
  * Returns the most recent published sermon with speaker and series joined.
  */
-export async function getLatestSermon(): Promise<Sermon | null> {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
+export async function getLatestSermon(): Promise<LatestSermon | null> {
+  const sermon = await readRow<LatestSermon>('sermons', (await createClient())
     .from('sermons')
-    .select(`*, speaker:speakers(${SPEAKER_COLUMNS}), series:sermon_series(*)`)
+    .select(`${LATEST_SERMON_COLUMNS.join(',')},${SERMON_JOINS}`)
     .not('published_at', 'is', null)
     .order('preached_at', { ascending: false })
     .limit(1)
-    .single()
+    .maybeSingle())
 
-  if (error || !data) return null
-  return decodeSermon(data as Sermon)
+  return sermon && decodeTitles(sermon)
 }
 
 /**
@@ -111,11 +119,9 @@ export async function getLatestSermon(): Promise<Sermon | null> {
  * Optionally limited to `limit` results.
  */
 export async function getSermons(limit?: number): Promise<Sermon[]> {
-  const supabase = await createClient()
-
-  let query = supabase
+  let query = (await createClient())
     .from('sermons')
-    .select(`*, speaker:speakers(${SPEAKER_COLUMNS}), series:sermon_series(*)`)
+    .select(SERMON_SELECT)
     .not('published_at', 'is', null)
     .order('preached_at', { ascending: false })
 
@@ -123,70 +129,59 @@ export async function getSermons(limit?: number): Promise<Sermon[]> {
     query = query.limit(limit)
   }
 
-  const { data, error } = await query
-
-  if (error || !data) return []
-  return (data as Sermon[]).map(decodeSermon)
+  return (await readRows<Sermon>('sermons', query)).map(decodeSermon)
 }
 
 /**
  * Returns a single published sermon by slug with speaker and series joined.
  */
 export async function getSermonBySlug(slug: string): Promise<Sermon | null> {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
+  const sermon = await readRow<Sermon>('sermons', (await createClient())
     .from('sermons')
-    .select(`*, speaker:speakers(${SPEAKER_COLUMNS}), series:sermon_series(*)`)
+    .select(SERMON_SELECT)
     .not('published_at', 'is', null)
     .eq('slug', slug)
-    .single()
+    .maybeSingle())
 
-  if (error || !data) return null
-  return decodeSermon(data as Sermon)
+  return sermon && decodeSermon(sermon)
 }
 
 /**
  * Returns all published sermon series ordered by start_date DESC.
  */
 export async function getSermonSeries(): Promise<SermonSeries[]> {
-  const supabase = await createClient()
-
-  const { data, error } = await supabase
+  const series = await readRows<SermonSeries>('sermon_series', (await createClient())
     .from('sermon_series')
-    .select('*')
+    .select(SERIES_COLUMNS.join(','))
     .not('published_at', 'is', null)
-    .order('start_date', { ascending: false })
+    .order('start_date', { ascending: false }))
 
-  if (error || !data) return []
-  return (data as SermonSeries[]).map(decodeSeries)
+  return series.map(decodeSeries)
 }
 
 /**
  * Returns all published sermons in a given series, ordered by preached_at DESC.
+ * An unknown or unpublished series gives [].
  */
 export async function getSermonsBySeriesSlug(seriesSlug: string): Promise<Sermon[]> {
   const supabase = await createClient()
 
   // First resolve the series id from its slug
-  const { data: series, error: seriesError } = await supabase
+  const series = await readRow<{ id: string }>('sermon_series', supabase
     .from('sermon_series')
     .select('id')
     .not('published_at', 'is', null)
     .eq('slug', seriesSlug)
-    .single()
+    .maybeSingle())
 
-  if (seriesError || !series) return []
+  if (!series) return []
 
-  const seriesId = (series as Pick<SermonSeries, 'id'>).id
-
-  const { data, error } = await supabase
+  const sermons = await readRows<Sermon>('sermons', supabase
     .from('sermons')
-    .select(`*, speaker:speakers(${SPEAKER_COLUMNS}), series:sermon_series(*)`)
+    .select(SERMON_SELECT)
     .not('published_at', 'is', null)
-    .eq('series_id', seriesId)
-    .order('preached_at', { ascending: false })
+    .eq('series_id', series.id)
+    .order('preached_at', { ascending: false }))
 
-  if (error || !data) return []
-  return (data as Sermon[]).map(decodeSermon)
+  return sermons.map(decodeSermon)
 }

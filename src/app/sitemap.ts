@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 
 const base = 'https://thrivevineyard.com'
 
+export const revalidate = 3600
+
 export const STATIC_ROUTES = [
   '',
   '/plan-a-visit',

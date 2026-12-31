@@ -100,4 +100,16 @@ describe('events', () => {
     expect(result.nextOccurrence?.start_datetime).toBe('2099-01-01T00:00:00Z')
     expect(calls.at(-1)?.url.searchParams.get('recurring_event_id')).toBe('eq.r1')
   })
+
+  it('tells a failed next-occurrence read apart from having no upcoming date', async () => {
+    const recurringWith = (occurrences: Response) => (url: URL) => {
+      if (url.pathname.endsWith('/recurring_events')) return json([{ id: 'r1', name: 'Stub' }])
+      return url.pathname.endsWith('/event_occurrences') ? occurrences : json([])
+    }
+    respond = recurringWith(json([]))
+    expect(await events.getEventBySlug('x')).toMatchObject({ type: 'recurring', nextOccurrence: null })
+
+    respond = recurringWith(json({ message: 'stub failure', code: 'XX000' }, 500))
+    await expect(events.getEventBySlug('x')).rejects.toThrow('Reading event_occurrences failed')
+  })
 })

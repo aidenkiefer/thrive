@@ -324,7 +324,7 @@ async function assertStaff(db, s) {
   await expectError(db, s, 'owner truncate on staff table refused', `truncate ${T}`, ['P0001', '0A000']);
   await expectError(db, s, 'owner truncate cascade on staff table raised by trigger', `truncate ${T} cascade`, 'P0001');
   await expectError(db, s, 'owner delete on staff table raised by trigger', `delete from ${T}`, 'P0001');
-  const n = await one(db, `select count(*)::int n from ${T}`);
+  const n = await one(db, `select count(*)::int n from ${T} where kind = 'staff'`);
   record(s, 'staff row survives truncate and delete attempts', n.n === 1, `${n.n} rows`);
 }
 

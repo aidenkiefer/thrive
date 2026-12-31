@@ -1,0 +1,11 @@
+{
+  "name": "recovery-rehearsal",
+  "private": true,
+  "type": "module",
+  "description": "Offline end-to-end backup and restore rehearsal on a disposable local Postgres 17 with synthetic data and a local S3 stub. Not part of the app build.",
+  "scripts": { "rehearse": "node recovery-rehearsal.mjs ../.." },
+  "dependencies": {
+    "embedded-postgres": "17.11.0-beta.19",
+    "pg": "8.23.1"
+  }
+}

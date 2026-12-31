@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { keyFromBase64, LocalStorage, recoverSnapshot } from './backup-core.mjs'
+import { keyFromBase64, LocalStorage, R2Storage, recoverSnapshot } from './backup-core.mjs'
 
 async function run(command, args) {
   const child = spawn(command, args, {
@@ -18,8 +18,11 @@ async function run(command, args) {
 
 async function main() {
   const [mode, id, ...rest] = process.argv.slice(2)
-  const [localStoragePath, confirmation] = rest
-  if (mode !== 'fixture' || !id || !localStoragePath || confirmation !== '--confirm-disposable') throw new Error('Fixture restore arguments are incomplete')
+  // fixture <id> <fake-storage-dir> --confirm-disposable   (local directory)
+  // r2 <id> --confirm-disposable   (downloads the verified snapshot with the aws CLI; needs R2_ENDPOINT,
+  //   R2_BACKUP_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY from a read-scoped credential)
+  const [localStoragePath, confirmation] = mode === 'r2' ? [undefined, rest[0]] : rest
+  if (!['fixture', 'r2'].includes(mode) || !id || (mode === 'fixture' && !localStoragePath) || confirmation !== '--confirm-disposable') throw new Error('Restore arguments are incomplete')
   if (!['127.0.0.1', 'localhost', '::1'].includes(process.env.PGHOST) ||
       !/^thrive_restore_[a-z0-9_]+$/.test(process.env.PGDATABASE || '') ||
       !/^\d{1,5}$/.test(process.env.PGPORT || '') ||
@@ -27,7 +30,9 @@ async function main() {
       !process.env.PGUSER || process.env.PGHOSTADDR || process.env.PGSERVICE || process.env.PGSERVICEFILE) {
     throw new Error('Restore target must be a named disposable local database')
   }
-  const storage = new LocalStorage(localStoragePath)
+  const storage = mode === 'r2'
+    ? new R2Storage({ endpoint: process.env.R2_ENDPOINT, bucket: process.env.R2_BACKUP_BUCKET })
+    : new LocalStorage(localStoragePath)
   const dir = await mkdtemp(join(tmpdir(), 'thrive-restore-local-'))
   try {
     const archive = join(dir, 'verified.tar')

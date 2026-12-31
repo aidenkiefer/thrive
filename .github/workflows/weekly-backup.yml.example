@@ -1,5 +1,9 @@
 # INERT TEMPLATE: GitHub ignores .example. The owner must review costs, secrets,
 # CLI/export compatibility, independent missed-run alert, and schedule before activation.
+# Secrets used, by name only: BACKUP_DATABASE_URL, BACKUP_ENCRYPTION_KEY, BACKUP_R2_ENDPOINT,
+# BACKUP_R2_BUCKET, BACKUP_R2_ACCESS_KEY_ID, BACKUP_R2_SECRET_ACCESS_KEY, BACKUP_HEARTBEAT_URL.
+# The R2 credential must be scoped to the one backup bucket (list, read, write, delete on that bucket only).
+# Triggers are schedule/manual only: never add pull_request or pull_request_target, so secrets never reach fork PRs.
 name: Weekly encrypted database export
 
 on:
@@ -16,11 +20,15 @@ concurrency:
 
 jobs:
   backup:
+    # Secrets exist only on schedule/dispatch runs of this repository, never on forks.
+    if: ${{ github.repository == 'aidenkiefer/thrive' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
       - name: Install pinned Supabase CLI and check runner AWS client
@@ -39,7 +47,15 @@ jobs:
           THRIVE_BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
           THRIVE_BACKUP_ALLOW_LIVE: YES
         run: node scripts/agents/backup.mjs live
-      - name: Success heartbeat
+      - name: Independent freshness check (newest verified snapshot must be recent)
+        env:
+          R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          R2_BACKUP_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: node scripts/agents/backup.mjs check-r2
+      - name: Success heartbeat (the external monitor alerts when this stops arriving for 8 days)
         if: success()
         env:
           HEARTBEAT_URL: ${{ secrets.BACKUP_HEARTBEAT_URL }}

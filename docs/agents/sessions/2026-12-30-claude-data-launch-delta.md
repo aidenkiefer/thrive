@@ -11,3 +11,4 @@
 - note: live database read only (SELECT). Exports stayed outside git.
 - note: session end, PR opened for senior QA, nothing applied.
 - change: QA fixes for PR #187. Both SQL files now lock the date window before counting it, so an edit committed while they wait is seen and aborts. The notes gained the Discovery contact step, executor instructions and one go-comment list.
+- decision: owner, 2026-12-30: listed church details confirmed except Discovery. The delta now hides that group instead of editing it. The `discovery-bible-study` event is unchanged.

@@ -12,16 +12,18 @@
 --   event_occurrences   64 -> 89   (Beyond the Text 9, Express(o) 8, Family Worship 8)
 --   one_time_events     56 -> 56   (1 updated)
 --   recurring_events    25 -> 25   (1 updated)
---   groups               6 -> 6    (4 updated)
---   publication_events   0 -> 5    (or +5)
+--   groups               6 -> 6    (3 updated, 1 hidden; published 5 -> 4)
+--   publication_events   0 -> 6    (5 publish, 1 unpublish)
 --   speakers 12, sermon_series 22, announcements 1: unchanged
 --
 -- Guards: every changed column is compared with its expected before-value. A
 -- row that already holds the after-values is skipped, so a rerun writes
 -- nothing. Any other value is treated as a staff edit: the whole transaction
 -- aborts, naming the rows. Columns that are not listed are never written.
--- No DELETE. No personal email address or phone number is written by this
--- file; the RSVP contacts are an owner-entered step (see the reviewer notes).
+-- The Discovery group is hidden until the church confirms its status: it is
+-- unpublished as the seed actor, only if the whole row is as expected, and no
+-- other column changes. No DELETE. No personal email address or phone number
+-- is written by this file; the RSVP contacts are an owner-entered step (see the reviewer notes).
 --
 -- Apply only under rule 3 of docs/ops/supabase-live-project.md, as one batch.
 -- =============================================================================
@@ -77,22 +79,6 @@ declare
   },
   {
     "table": "groups",
-    "slug": "discovery-womens-bible-study",
-    "before": {
-      "meeting_schedule": "Wednesdays, September 2 – December 16",
-      "description": "God is doing something more in you - discover it! Join this weekly women's group with brunch, bible study & prayer, for a time of fellowship, exploration, and encouragement! Join us Wednesdays September 2nd through December 16th!",
-      "short_summary": "God is doing something more in you - discover it! A weekly women's group with brunch, bible study & prayer.",
-      "is_open": true
-    },
-    "after": {
-      "meeting_schedule": "Fall session completed December 16, 2026",
-      "description": "Discovery! brings women together for brunch, Bible study, prayer, and encouragement. The fall 2026 session concluded on December 16. Details for the next session will be shared when available.",
-      "short_summary": "Discovery! brings women together for brunch, Bible study, prayer, and encouragement.",
-      "is_open": false
-    }
-  },
-  {
-    "table": "groups",
     "slug": "marrieds-small-group",
     "before": {
       "meeting_schedule": "Fridays, 6:00–7:30 PM",
@@ -131,6 +117,30 @@ declare
     }
   }
 ]$json$;
+  -- Hidden, not edited: the whole row must still match, including its publish time.
+  c_hide constant jsonb := $json${
+  "entity_type": "group",
+  "slug": "discovery-womens-bible-study",
+  "published_at": "2026-11-19T21:58:10.372483+00:00",
+  "content": {
+    "name": "Discovery! Women's Bible Study",
+    "slug": "discovery-womens-bible-study",
+    "leader": null,
+    "is_open": true,
+    "category": null,
+    "location": null,
+    "seo_title": null,
+    "description": "God is doing something more in you - discover it! Join this weekly women's group with brunch, bible study & prayer, for a time of fellowship, exploration, and encouragement! Join us Wednesdays September 2nd through December 16th!",
+    "og_image_url": null,
+    "short_summary": "God is doing something more in you - discover it! A weekly women's group with brunch, bible study & prayer.",
+    "seo_description": null,
+    "meeting_schedule": "Wednesdays, September 2 – December 16",
+    "featured_image_url": null,
+    "churchsuite_form_url": null,
+    "contact_email": null,
+    "contact_phone": null
+  }
+}$json$;
   c_sermons constant jsonb := $json$[
   {
     "slug": "entrusted-with-resource-molly-kiefer",
@@ -259,7 +269,7 @@ declare
   v_id uuid; v_pub timestamptz; v_actor uuid;
   v_total int; v_same int; v_marked int; v_lo timestamptz; v_hi timestamptz;
   v_conflicts text[] := '{}';
-  n_updated int := 0; n_sermons int := 0; n_occurrences int := 0;
+  n_updated int := 0; n_hidden int := 0; n_sermons int := 0; n_occurrences int := 0;
 begin
   perform pg_advisory_xact_lock(hashtext('launch-delta-2026-12-30'));
 
@@ -298,6 +308,20 @@ begin
     end loop;
     n_updated := n_updated + 1;
   end loop;
+
+  -- 1b. Hide one group ---------------------------------------------------------
+  select g.id, g.published_at, to_jsonb(g) - 'id' - 'created_at' - 'published_at' into v_id, v_pub, v_cur
+    from public.groups g where g.slug = c_hide->>'slug' for update;
+  if v_id is null or v_cur <> c_hide->'content' then
+    v_conflicts := v_conflicts || format('groups/%s: live values differ from the expected before-values', c_hide->>'slug');
+  elsif v_pub = (c_hide->>'published_at')::timestamptz then
+    perform public.cms_set_published('group', v_id, false, v_actor);
+    n_hidden := 1;
+  elsif v_pub is not null or not coalesce((select x.action = 'unpublish' and x.actor_id = v_actor from public.publication_events x
+                      where x.entity_type = 'group' and x.entity_id = v_id order by x.id desc limit 1), false) then
+    -- Only a row this delta already hid may be skipped.
+    v_conflicts := v_conflicts || format('groups/%s: publish state was changed by someone else', c_hide->>'slug');
+  end if;
 
   -- 2. Sermons --------------------------------------------------------------
   for p in select value from jsonb_array_elements(c_sermons) loop
@@ -397,18 +421,19 @@ begin
   if cardinality(v_conflicts) > 0 then
     raise exception 'launch delta refused, nothing written: %', array_to_string(v_conflicts, '; ');
   end if;
-  raise notice 'launch delta: % rows updated, % sermons published, % occurrences (first run 6, 5, 25; rerun 0, 0, 0)',
-    n_updated, n_sermons, n_occurrences;
+  raise notice 'launch delta: % rows updated, % group hidden, % sermons published, % occurrences (first run 5, 1, 5, 25; rerun 0, 0, 0, 0)',
+    n_updated, n_hidden, n_sermons, n_occurrences;
 end
 $delta$;
 
 commit;
 
--- Verification (read-only). Expect 125 | 120+5 published | 64+25 | 5:
+-- Verification (read-only). Expect 125 | 125 | 89 | 5 publish | 1 unpublish:
 -- select (select count(*) from public.sermons) as sermons,
 --        (select count(*) from public.sermons where published_at is not null) as published_sermons,
 --        (select count(*) from public.event_occurrences) as occurrences,
---        (select count(*) from public.publication_events where entity_type = 'sermon' and action = 'publish') as sermon_publishes;
+--        (select count(*) from public.publication_events where entity_type = 'sermon' and action = 'publish') as sermon_publishes,
+--        (select count(*) from public.publication_events where entity_type = 'group' and action = 'unpublish') as group_unpublishes;
 -- Expect the five new sermons, newest 2026-12-13:
 -- select slug, preached_at, published_at is not null as published from public.sermons order by preached_at desc limit 5;
 -- Expect 2027-01-10 11:00 | 13:00 | Treehouse Room | null | Church Center link:
@@ -418,4 +443,7 @@ commit;
 -- select r.slug, count(*), min(o.start_datetime at time zone 'America/Chicago'), max(o.start_datetime at time zone 'America/Chicago')
 --   from public.event_occurrences o join public.recurring_events r on r.id = o.recurring_event_id
 --   where o.start_datetime > '2026-12-31' and not o.cancelled group by r.slug order by r.slug;
--- select slug, meeting_schedule, is_open from public.groups where published_at is not null order by slug;
+-- Expect 4 rows, without Discovery: contend-prayer-group, marrieds-small-group, spiritual-warfare, youth-group:
+-- select slug, meeting_schedule from public.groups where published_at is not null order by slug;
+-- Expect 6 | true (Discovery kept, hidden):
+-- select count(*), bool_or(slug = 'discovery-womens-bible-study' and published_at is null) from public.groups;

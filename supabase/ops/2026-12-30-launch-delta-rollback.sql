@@ -1,14 +1,16 @@
 -- =============================================================================
 -- Rollback for 2026-12-30-launch-delta.sql (#182). NOT APPLIED.
 --
--- Restores the exact before-values of the six updated rows, unpublishes the
+-- Restores the exact before-values of the five updated rows, shows the hidden
+-- Discovery group again with its original publish time, unpublishes the
 -- five inserted sermons (kept as drafts) and cancels the 25 inserted
 -- occurrences with a marker note (hidden from every public page). No DELETE.
 -- Rows still at their before-values are skipped, so a rerun writes nothing.
 -- The delta file can be applied again afterwards.
 --
 -- A row changed since the delta aborts everything, naming the row. That
--- includes the owner-entered contact lines in three descriptions. After
+-- includes the owner-entered contact lines in two descriptions, and any
+-- staff change to the Discovery group, such as publishing it again. After
 -- deciding to leave a named row as it is, list its slug, comma-separated, in
 -- the thrive.delta_skip line below; the skipped row (and, for a recurring
 -- event, its dates) keeps its current values.
@@ -24,7 +26,7 @@ set local thrive.delta_skip = '';
 
 do $rollback$
 declare
-  -- Same three lists as the delta file; checked by the rehearsal.
+  -- Same lists as the delta file; checked by the rehearsal.
   c_updates constant jsonb := $json$[
   {
     "table": "one_time_events",
@@ -70,22 +72,6 @@ declare
   },
   {
     "table": "groups",
-    "slug": "discovery-womens-bible-study",
-    "before": {
-      "meeting_schedule": "Wednesdays, September 2 – December 16",
-      "description": "God is doing something more in you - discover it! Join this weekly women's group with brunch, bible study & prayer, for a time of fellowship, exploration, and encouragement! Join us Wednesdays September 2nd through December 16th!",
-      "short_summary": "God is doing something more in you - discover it! A weekly women's group with brunch, bible study & prayer.",
-      "is_open": true
-    },
-    "after": {
-      "meeting_schedule": "Fall session completed December 16, 2026",
-      "description": "Discovery! brings women together for brunch, Bible study, prayer, and encouragement. The fall 2026 session concluded on December 16. Details for the next session will be shared when available.",
-      "short_summary": "Discovery! brings women together for brunch, Bible study, prayer, and encouragement.",
-      "is_open": false
-    }
-  },
-  {
-    "table": "groups",
     "slug": "marrieds-small-group",
     "before": {
       "meeting_schedule": "Fridays, 6:00–7:30 PM",
@@ -124,6 +110,29 @@ declare
     }
   }
 ]$json$;
+  c_hide constant jsonb := $json${
+  "entity_type": "group",
+  "slug": "discovery-womens-bible-study",
+  "published_at": "2026-11-19T21:58:10.372483+00:00",
+  "content": {
+    "name": "Discovery! Women's Bible Study",
+    "slug": "discovery-womens-bible-study",
+    "leader": null,
+    "is_open": true,
+    "category": null,
+    "location": null,
+    "seo_title": null,
+    "description": "God is doing something more in you - discover it! Join this weekly women's group with brunch, bible study & prayer, for a time of fellowship, exploration, and encouragement! Join us Wednesdays September 2nd through December 16th!",
+    "og_image_url": null,
+    "short_summary": "God is doing something more in you - discover it! A weekly women's group with brunch, bible study & prayer.",
+    "seo_description": null,
+    "meeting_schedule": "Wednesdays, September 2 – December 16",
+    "featured_image_url": null,
+    "churchsuite_form_url": null,
+    "contact_email": null,
+    "contact_phone": null
+  }
+}$json$;
   c_sermons constant jsonb := $json$[
   {
     "slug": "entrusted-with-resource-molly-kiefer",
@@ -252,7 +261,7 @@ declare
   v_id uuid; v_pub timestamptz; v_actor uuid;
   v_total int; v_same int; v_marked int; v_lo timestamptz; v_hi timestamptz;
   v_conflicts text[] := '{}';
-  n_restored int := 0; n_sermons int := 0; n_occurrences int := 0;
+  n_restored int := 0; n_shown int := 0; n_sermons int := 0; n_occurrences int := 0;
 begin
   perform pg_advisory_xact_lock(hashtext('launch-delta-2026-12-30'));
 
@@ -291,6 +300,23 @@ begin
     end loop;
     n_restored := n_restored + 1;
   end loop;
+
+  -- 1b. Show the hidden group again --------------------------------------------
+  if not (c_hide->>'slug' = any (v_skip)) then
+    select g.id, g.published_at, to_jsonb(g) - 'id' - 'created_at' - 'published_at' into v_id, v_pub, v_cur
+      from public.groups g where g.slug = c_hide->>'slug' for update;
+    if v_id is null or v_cur <> c_hide->'content' then
+      v_conflicts := v_conflicts || format('groups/%s: edited since the delta', c_hide->>'slug');
+    elsif v_pub = (c_hide->>'published_at')::timestamptz then
+      null; -- never hidden, or already shown again
+    elsif v_pub is null and coalesce((select x.action = 'unpublish' and x.actor_id = v_actor from public.publication_events x
+                      where x.entity_type = 'group' and x.entity_id = v_id order by x.id desc limit 1), false) then
+      perform public.cms_set_published('group', v_id, true, v_actor, (c_hide->>'published_at')::timestamptz);
+      n_shown := 1;
+    else
+      v_conflicts := v_conflicts || format('groups/%s: publish state was changed by someone else', c_hide->>'slug');
+    end if;
+  end if;
 
   -- 2. Unpublish the inserted sermons -----------------------------------------
   for p in select value from jsonb_array_elements(c_sermons) where not (value->>'slug' = any (v_skip)) loop
@@ -348,14 +374,15 @@ begin
   if cardinality(v_conflicts) > 0 then
     raise exception 'launch delta rollback refused, nothing written: %', array_to_string(v_conflicts, '; ');
   end if;
-  raise notice 'launch delta rollback: % rows restored, % sermons unpublished, % occurrences cancelled',
-    n_restored, n_sermons, n_occurrences;
+  raise notice 'launch delta rollback: % rows restored, % group shown again, % sermons unpublished, % occurrences cancelled',
+    n_restored, n_shown, n_sermons, n_occurrences;
 end
 $rollback$;
 
 commit;
 
--- Verification (read-only). Expect 120 published of 125 | 25 marked | October 11 11:30:
+-- Verification (read-only). Expect 120 published of 125 | 25 marked | October 11 11:30 | 5 groups:
 -- select (select count(*) from public.sermons where published_at is not null) as published_sermons,
 --        (select count(*) from public.event_occurrences where cancelled and notes = 'launch-delta-2026-12-30 rolled back') as cancelled_dates,
---        (select start_datetime at time zone 'America/Chicago' from public.one_time_events where slug = 'low-pressure-prophetic-training') as training;
+--        (select start_datetime at time zone 'America/Chicago' from public.one_time_events where slug = 'low-pressure-prophetic-training') as training,
+--        (select count(*) from public.groups where published_at is not null) as published_groups;

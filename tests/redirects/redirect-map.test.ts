@@ -146,6 +146,29 @@ describe('SEO migration map contract', () => {
   })
 })
 
+describe('redirect targets and legacy index', () => {
+  const resolve = (path: string) => rules.find(rule => matchRule(rule.source, path))
+  it('redirects the MEC index permanently, with or without a trailing slash', () => {
+    for (const path of ['/upcoming-events', '/upcoming-events/']) {
+      expect(resolve(path)).toMatchObject({ destination: '/events', permanent: true })
+    }
+  })
+  it('keeps the detail redirect on /events/:slug, with or without a trailing slash', () => {
+    for (const path of ['/upcoming-events/some-event', '/upcoming-events/some-event/']) {
+      expect(resolve(path)).toMatchObject({ destination: '/events/:slug', permanent: true })
+    }
+  })
+  it('never sends a redirect to a path that redirects again (no chains)', () => {
+    for (const rule of rules) {
+      const target = normalize(rule.destination.split(/[?#]/, 1)[0].replace(/:[A-Za-z]\w*/g, 'sample'))
+      expect(resolve(target), `${rule.source} -> ${rule.destination} chains`).toBeUndefined()
+    }
+  })
+  it('only targets paths with a real App Router branch', () => {
+    for (const rule of rules) expect(hasDestinationRoute(rule.destination, routes), rule.destination).toBe(true)
+  })
+})
+
 describe('regression fixtures for the migration checks', () => {
   it('rejects a missing manifest row', () => {
     expect(() => assertCoverage(rows, redirectManifest.slice(1))).toThrow()

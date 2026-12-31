@@ -20,6 +20,13 @@ The Supabase MCP server is connected in Claude Code, Cursor and Codex. It is **p
 6. **Never:** create or delete development branches (they cost money), deploy or edit Edge Functions, change Auth settings, create auth users, change RLS/policies outside a reviewed migration, run `TRUNCATE`/`DELETE`/`DROP`, or touch rows that staff edited. The owner configures Auth and enrolls staff.
 7. **Seed only under rule 3.** The current `2026-11-20-seed.sql` artifact is generated but not applied live. Before any seed, verify prerequisites, protect staff-edited rows, coordinate one executor, and record the result in the ledger. The `published_at` guard (#96) prevents the earlier script path from overwriting rows staff changed.
 
+## GitHub integration and migration history (2026-12-30)
+
+- **Owner-reported, not independently verified:** on 2026-12-30 the owner turned OFF "deploy to production" in the Supabase GitHub integration; it had been on. The setting itself has not been inspected by an agent.
+- The integration must not deploy to production. Merges to `main` never apply migrations. Migrations stay manual under rule 3, with a go comment and a ledger entry.
+- Read-only observation the same day (migration list, SELECT only): the live migration history is unchanged from the #178 table, 11 versions, the latest `20261120195459`, none recorded after 2026-11-20.
+- The Supabase Preview check may keep failing on `main` because local migration versions and the live history do not match. That is expected and is not a release gate. Do not rename migration files or run migration repair.
+
 ## Baseline: read-only audit, 2026-11-19
 
 Collected through the MCP with list and `SELECT count(*)` queries only.

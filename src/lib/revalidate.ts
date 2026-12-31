@@ -29,8 +29,8 @@ const PAGES: Record<RevalidateEntity, EntityPages> = {
   announcement: { admin: ['/admin/announcements'], home: true },
   one_time_event: { admin: ['/admin/events'], list: ['/events'], detail: s => `/events/${s}`, home: true, sitemap: true },
   recurring_event: { admin: ['/admin/recurring-events', '/admin/events'], list: ['/events'], detail: s => `/events/${s}`, home: true, sitemap: true },
-  group: { admin: ['/admin/groups'], list: ['/groups'], detail: s => `/groups/${s}`, home: true },
-  outreach: { admin: ['/admin/outreach'], list: ['/outreach'], detail: s => `/outreach/${s}`, home: true },
+  group: { admin: ['/admin/groups'], list: ['/groups'], detail: s => `/groups/${s}`, home: true, sitemap: true },
+  outreach: { admin: ['/admin/outreach'], list: ['/outreach'], detail: s => `/outreach/${s}`, home: true, sitemap: true },
   ministry: { admin: ['/admin/ministries'], detail: s => `/ministries/${s}`, sitemap: true },
   landing_page: { admin: ['/admin/landing-pages'], detail: s => `/${s}`, sitemap: true },
   sermon: {
@@ -73,4 +73,6 @@ export const SITEMAP_TABLES: Record<string, RevalidateEntity | null> = {
   recurring_events: 'recurring_event',
   landing_pages: 'landing_page',
   ministries: 'ministry',
+  groups: 'group',
+  outreach: 'outreach',
 }

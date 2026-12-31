@@ -16,6 +16,7 @@ export const redirectManifest: readonly ManifestEntry[] = [
   { liveUrls: ['/sermons/'], disposition: 'same-path' },
   { liveUrls: ['/sermons/[slug]/'], disposition: 'same-path' },
   { liveUrls: ['/events/'], disposition: 'same-path' },
+  { liveUrls: ['/upcoming-events/'], disposition: 'redirect', source: '/upcoming-events', destination: '/events', permanent: true },
   { liveUrls: ['/upcoming-events/[slug]/'], disposition: 'redirect', source: '/upcoming-events/:slug', destination: '/events/:slug', permanent: true },
   { liveUrls: ['/groups/'], disposition: 'same-path' },
   { liveUrls: ['/kids/'], disposition: 'redirect', source: '/kids', destination: '/kids-youth', permanent: true },

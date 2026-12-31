@@ -32,3 +32,9 @@ Suggested settings if enabled later:
 - Keep auto-merge disabled; route updates through QA and the normal gate.
 
 No Dependabot configuration file was added in this session.
+
+## Update — 2026-12-30
+
+Before: `npm audit` reported **8 vulnerabilities (4 moderate, 2 high, 2 critical)**; `npm audit --omit=dev` reported **0**, so every finding was development-only (transitive tooling such as vite, cross-spawn, js-yaml, minimatch, semver, postcss-selector-parser, plus `ws`). Each had a compatible fix.
+
+Ran `npm audit fix --package-lock-only` (no `--force`); only `package-lock.json` changed. After a clean `npm ci`, the full gate (typecheck, tests, lint, production build) passed on the new lockfile. After: `npm audit` **0 vulnerabilities**, `npm audit --omit=dev` **0 vulnerabilities**. Dependabot remains a proposal only.
